@@ -8,6 +8,7 @@ import {
 import { createHeroScene } from './heroScene.js';
 import { createJourneyScene } from './journeyScene.js';
 import { Logo } from '../logo.jsx';
+import PhoneTour from './PhoneTour.jsx';
 import './landing.css';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -280,48 +281,6 @@ function Numbers({ en }) {
   return <section className="lp-numbers">{n.map(([v, l], i) => <Reveal key={l} delay={i * 0.08} className="lp-num"><b><CountUp to={v} /></b><span>{l}</span></Reveal>)}</section>;
 }
 
-function Mobile({ en, onOpenApp }) {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end start'] });
-  const ry = useTransform(scrollYProgress, [0, 0.5, 1], [-32, -10, 16]);
-  const rz = useTransform(scrollYProgress, [0, 1], [4, -3]);
-  const y = useTransform(scrollYProgress, [0, 1], [90, -90]);
-  const pts = [
-    [Download, T(en, 'फोनवर इन्स्टॉल', 'Installs on the phone'), T(en, 'Android वर एका टॅपने; iPhone वर Safari → Share → Add to Home Screen.', 'One tap on Android; on iPhone, Safari → Share → Add to Home Screen.')],
-    [WifiOff, T(en, 'इंटरनेटशिवाय', 'Works offline'), T(en, 'गावात नेट नसले तरी अ‍ॅप उघडते, नोंदी फोनवर जतन होतात.', 'Opens with no signal; entries stay saved on the phone.')],
-    [Undo2, T(en, 'बॅक बटण बरोबर', 'A back button that behaves'), T(en, 'बॅक दाबल्यावर आधीचे पान – अ‍ॅप बंद होत नाही.', 'Back goes to the previous screen – the app does not close.')],
-    [Share2, T(en, 'WhatsApp वर शेअर', 'Share on WhatsApp'), T(en, 'स्लिप, बिल, Excel अहवाल – थेट शेअर.', 'Slips, bills and Excel reports – shared directly.')],
-  ];
-  return (
-    <section className="lp-sec lp-mobile" id="mobile" ref={ref}>
-      <div className="lp-mobile-in">
-        <div>
-          <Eyebrow>{T(en, 'मोबाईल', 'Mobile')}</Eyebrow>
-          <h2 className="lp-h2"><MaskLines inView lines={en ? ['The sangh office,', 'in your pocket.'] : ['खिशातले', 'संघ ऑफिस.']} /></h2>
-          <Reveal><p className="lp-lead">{T(en, 'Android अ‍ॅप (APK) आणि iPhone – मोठी अक्षरे, मोठी बटणे.', 'Android app (APK) and iPhone – large type, large buttons.')}</p></Reveal>
-          <div className="lp-mob-pts">{pts.map(([I, t, d], i) => <Reveal key={t} delay={i * 0.08} className="lp-mob-pt"><span><I size={18} /></span><div><b>{t}</b><p>{d}</p></div></Reveal>)}</div>
-          <Reveal delay={0.3}><Magnetic className="lp-btn dark" onClick={onOpenApp}>{T(en, 'डेमो उघडा', 'Open the demo')} <ArrowRight size={18} /></Magnetic></Reveal>
-        </div>
-        <div className="lp-phone-wrap">
-          <motion.div className="lp-phone" style={{ rotateY: ry, rotateZ: rz, y }}>
-            <div className="lp-notch" />
-            <div className="lp-ph-screen">
-              <div className="lp-ph-top"><b>{T(en, 'दूध स्वीकृती', 'Milk receipt')}</b><span>{T(en, 'सकाळ', 'Morning')}</span></div>
-              <div className="lp-ph-seg"><i className="on">{T(en, 'गाय', 'Cow')}</i><i>{T(en, 'म्हैस', 'Buffalo')}</i></div>
-              <div className="lp-ph-soc"><b>110</b> {T(en, 'विठ्ठल रुक्मिणी दूध संस्था', 'Vitthal Rukmini society')}</div>
-              <div className="lp-ph-grid"><div><small>L</small><b>215.5</b></div><div><small>FAT</small><b>4.1</b></div><div><small>SNF</small><b>8.6</b></div></div>
-              <div className="lp-ph-calc"><div><small>{T(en, 'दर', 'Rate')}</small><b>₹40.10</b></div><div><small>{T(en, 'रक्कम', 'Amount')}</small><b>₹8,641.55</b></div></div>
-              <div className="lp-ph-btn">{T(en, 'जतन करा', 'Save')}</div>
-              <div className="lp-ph-tabs"><i className="on" /><i /><i /><i /><i /></div>
-            </div>
-          </motion.div>
-          <div className="lp-phone-shadow" />
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Roles({ en }) {
   const r = [
     [Building2, T(en, 'संघ प्रशासन', 'Sangh admin'), T(en, 'सर्व काही – दर, बिले, सेटिंग्ज, अहवाल.', 'Everything – rates, bills, settings, reports.')],
@@ -374,7 +333,7 @@ export default function Landing({ lang, setLang, theme, toggleTheme, onOpenApp }
       <Features en={en} />
       <Preview en={en} />
       <Numbers en={en} />
-      <Mobile en={en} onOpenApp={onOpenApp} />
+      <PhoneTour en={en} onOpenApp={onOpenApp} MaskLines={MaskLines} Eyebrow={Eyebrow} Magnetic={Magnetic} />
       <Roles en={en} />
       <Closing en={en} onOpenApp={onOpenApp} />
       <footer className="lp-foot">
