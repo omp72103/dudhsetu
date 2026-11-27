@@ -34,7 +34,7 @@ jobs:
 
       - name: App icon and splash screen
         continue-on-error: true   # falls back to the default icon rather than failing the build
-        run: npx --yes @capacitor/assets@3 generate --android --iconBackgroundColor '#0F766E' --splashBackgroundColor '#0F766E' --iconBackgroundColorDark '#0F766E' --splashBackgroundColorDark '#0F766E'
+        run: npx --yes @capacitor/assets@3 generate --android --splashBackgroundColor '#0F766E' --splashBackgroundColorDark '#0F766E'
 
       - name: Sync
         run: npx cap sync android
