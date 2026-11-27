@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Pencil } from 'lucide-react';
 import { Card, Field, Modal, Badge, toast } from '../ui.jsx';
 import { uid, audit, feedOutstanding, loanOutstanding, inr, ltr, addDays, today, round2 } from '../store.js';
 
@@ -52,7 +53,7 @@ export default function Societies({ data, update, user }) {
               <td className="r">{ltr(litres10(s.id))}</td>
               <td className="r hide-sm">{inr(feedOutstanding(data, s.id))}</td>
               <td className="r hide-sm">{inr(loanDue(s.id))}</td>
-              <td className="actions">{canEdit && <button className="btn tiny" onClick={() => setEdit({ ...s })}>✎</button>}{s.active === false && <Badge tone="red">off</Badge>}</td>
+              <td className="actions">{canEdit && <button className="btn tiny" onClick={() => setEdit({ ...s })}><Pencil /></button>}{s.active === false && <Badge tone="red">off</Badge>}</td>
             </tr>))}</tbody>
         </table></div>
       </Card>

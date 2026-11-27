@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Pencil } from 'lucide-react';
 import { Card, Field, Num, Modal, Badge, SocietyPicker, toast, Empty } from '../ui.jsx';
 import { uid, today, inr, round2, loanOutstanding } from '../store.js';
 
@@ -43,7 +44,7 @@ export default function Loans({ data, update }) {
               <td className="r">{inr(l.amount)}</td><td className="r">{inr(l.installment)}</td><td className="r"><b>{inr(out)}</b>
                 <div className="progress"><div style={{ width: `${Math.min(100, ((l.amount - out) / l.amount) * 100)}%` }} /></div></td>
               <td>{l.status === 'active' ? <Badge tone="amber">{lang === 'en' ? 'Active' : 'चालू'}</Badge> : <Badge tone="green">{lang === 'en' ? 'Closed' : 'पूर्ण'}</Badge>}</td>
-              <td className="actions">{l.status === 'active' && <button className="btn tiny" onClick={() => setPay({ loan: l, amount: '' })}>₹</button>}<button className="btn tiny" onClick={() => setEdit({ ...l })}>✎</button></td></tr>); })}</tbody>
+              <td className="actions">{l.status === 'active' && <button className="btn tiny" onClick={() => setPay({ loan: l, amount: '' })}>₹</button>}<button className="btn tiny" onClick={() => setEdit({ ...l })}><Pencil /></button></td></tr>); })}</tbody>
         </table></div> : <Empty />}
       </Card>
       {edit && (

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { MessageCircle, Eye, Printer, Landmark, Check, RefreshCw } from 'lucide-react';
 import { Card, Field, Modal, Badge, toast, Empty, ask } from '../ui.jsx';
 import { buildBill, uid, today, addDays, inr, ltr, round2, downloadCSV, waLink, audit } from '../store.js';
 
@@ -73,9 +74,9 @@ export default function Billing({ data, update, user }) {
       </div>
       <Card title={saved.length ? (lang === 'en' ? 'Saved bills' : 'जतन केलेली बिले') : (lang === 'en' ? 'Preview (not saved yet)' : 'पूर्वावलोकन (अजून जतन नाही)')}
         right={<>
-          <button className="btn primary" onClick={generate}>{saved.length ? '↻ ' : '✓ '}{t('generate')}</button>
-          {saved.length > 0 && <button className="btn" onClick={bankFile}>🏦 {lang === 'en' ? 'Bank file' : 'बँक फाइल'}</button>}
-          <button className="btn" onClick={() => window.print()}>🖨 {t('print')}</button>
+          <button className="btn primary" onClick={generate}>{saved.length ? <RefreshCw /> : <Check />}{t('generate')}</button>
+          {saved.length > 0 && <button className="btn" onClick={bankFile}><Landmark /> {lang === 'en' ? 'Bank file' : 'बँक फाइल'}</button>}
+          <button className="btn" onClick={() => window.print()}><Printer /> {t('print')}</button>
         </>}>
         {shown.length ? <div className="tbl-wrap"><table className="tbl">
           <thead><tr><th>{t('society')}</th><th className="r">{t('litres')}</th><th className="r hide-sm">{t('fat')} 🐄/🐃</th><th className="r">{t('gross')}</th><th className="r hide-sm">{t('bonus')}</th><th className="r">{t('deductions')}</th><th className="r">{t('net')}</th><th></th></tr></thead>
@@ -88,7 +89,7 @@ export default function Billing({ data, update, user }) {
               <td className="r">{b.deductions ? '-' + inr(b.deductions) : '–'}</td>
               <td className="r"><b>{inr(b.net)}</b></td>
               <td className="actions">
-                <button className="btn tiny" onClick={() => setView(b)}>👁</button>
+                <button className="btn tiny" onClick={() => setView(b)}><Eye /></button>
                 {b.id && <button className={'btn tiny' + (b.paid ? ' ok' : '')} onClick={() => markPaid(b, !b.paid)}>{b.paid ? '✓ ' + (lang === 'en' ? 'Paid' : 'दिले') : '₹'}</button>}
               </td>
             </tr>))}</tbody>
@@ -96,7 +97,7 @@ export default function Billing({ data, update, user }) {
       </Card>
       {view && (
         <Modal title={`${view.society_code} ${view.society_name}`} onClose={() => setView(null)}
-          footer={<><a className="btn" target="_blank" rel="noreferrer" href={waLink(data.societies.find((s) => s.id === view.society_id)?.phone, billText(view))}>💬 {t('share')}</a><button className="btn primary" onClick={() => window.print()}>🖨 {t('print')}</button></>}>
+          footer={<><a className="btn" target="_blank" rel="noreferrer" href={waLink(data.societies.find((s) => s.id === view.society_id)?.phone, billText(view))}><MessageCircle /> {t('share')}</a><button className="btn primary" onClick={() => window.print()}><Printer /> {t('print')}</button></>}>
           <div className="bill print-area">
             <div className="bill-h"><b>{data.settings.sangh_name_mr}</b><div>{data.settings.sangh_name} · {data.settings.address}</div>
               <div>{lang === 'en' ? 'Society milk bill' : 'संस्था दूध बिल'} · {t('period')} {view.start} → {view.end}</div></div>

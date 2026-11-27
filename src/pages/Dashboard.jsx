@@ -1,11 +1,14 @@
 import React, { useMemo } from 'react';
 import { useT, LangCtx } from '../i18n.js';
-import { Card, Stat, Bars, Badge, Empty } from '../ui.jsx';
+import { Card, Stat, Bars, Badge, Empty, CountUp } from '../ui.jsx';
+import { motion } from 'framer-motion';
+import { Milk, ReceiptText, Wheat, FileBarChart, Droplets, Droplet, Clock, CheckCircle2, BarChart3, ArrowRight, Trophy, TrendingDown, Truck, Wallet } from 'lucide-react';
 import { today, addDays, ltr, inr, round2, currentShift, feedOutstanding, loanOutstanding } from '../store.js';
 
 export default function Dashboard({ data, go }) {
   const t = useT();
   const lang = React.useContext(LangCtx);
+  const en = lang === 'en';
   const d0 = today();
   const m = useMemo(() => {
     const rec = data.receipts.filter((r) => !r.rejected);
@@ -45,43 +48,56 @@ export default function Dashboard({ data, go }) {
   }, [data, d0]);
   const name = (id) => data.societies.find((s) => s.id === id);
 
+  const hour = new Date().getHours();
+  const greet = en ? (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening') : (hour < 12 ? 'शुभ सकाळ' : hour < 17 ? 'शुभ दुपार' : 'शुभ संध्याकाळ');
+  const L = (v) => ltr(v) + ' L';
   return (
     <div className="page">
-      <div className="page-h"><h2>{t('dashboard')}</h2><span className="muted">{new Date().toLocaleDateString(lang === 'en' ? 'en-IN' : 'mr-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span></div>
+      <motion.section className="hello" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}>
+        <svg className="waves" viewBox="0 0 340 160" aria-hidden="true"><path d="M0 120 C60 90 110 140 170 112 S280 80 340 104 V160 H0Z" fill="#fff" /><path d="M0 140 C70 116 120 156 190 132 S290 108 340 126 V160 H0Z" fill="#fff" opacity=".6" /><circle cx="270" cy="46" r="26" fill="#fde68a" /></svg>
+        <h2>{greet} 👋</h2>
+        <p>{new Date().toLocaleDateString(en ? 'en-IN' : 'mr-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {en ? data.settings.sangh_name : data.settings.sangh_name_mr}</p>
+        <div className="chip-row">
+          <span>🥛 {L(m.todayL)} {en ? 'today' : 'आज'}</span>
+          <span>✅ {m.reported}/{m.total} {t('reported')}</span>
+          <span>🧪 {t('cow')} {m.fatC || '–'}/{m.snfC || '–'}</span>
+        </div>
+      </motion.section>
       <div className="quick">
-        <button className="qbtn" onClick={() => go('receipt')}>🥛<span>{t('receipt')}</span></button>
-        <button className="qbtn" onClick={() => go('billing')}>🧾<span>{t('billing')}</span></button>
-        <button className="qbtn" onClick={() => go('feed')}>🌾<span>{t('feed')}</span></button>
-        <button className="qbtn" onClick={() => go('reports')}>📑<span>{t('reports')}</span></button>
+        {[['receipt', Milk, en ? 'Enter shift milk' : 'पाळीचे दूध नोंदवा'], ['billing', ReceiptText, en ? '10-day society bills' : '10 दिवसांची बिले'], ['feed', Wheat, en ? 'Stock & sales' : 'साठा व विक्री'], ['reports', FileBarChart, en ? 'Sheets & exports' : 'पत्रके व एक्सपोर्ट']].map(([k, I, sub], i) => (
+          <motion.button key={k} className="qbtn" onClick={() => go(k)} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 * i + .1, duration: .45 }}>
+            <span className="qi"><I /></span><span>{t(k)}</span><small>{sub}</small>
+          </motion.button>
+        ))}
       </div>
       <div className="stats">
-        <Stat label={t('todayMilk')} value={ltr(m.todayL) + ' L'} sub={`${t('morning')} ${ltr(m.mL)} · ${t('evening')} ${ltr(m.eL)}`} tone="teal" />
-        <Stat label={t('cow')} value={ltr(m.cowL) + ' L'} sub={`${t('fat')} ${m.fatC || '–'} · ${t('snf')} ${m.snfC || '–'}`} />
-        <Stat label={t('buffalo')} value={ltr(m.bufL) + ' L'} sub={`${t('fat')} ${m.fatB || '–'} · ${t('snf')} ${m.snfB || '–'}`} />
-        <Stat label={`${t('reported')} (${t(m.shift)})`} value={`${m.reported}/${m.total}`} sub={m.pending.length ? `${m.pending.length} ${t('pending')}` : '✓'} tone={m.pending.length ? 'amber' : 'green'} />
+        <Stat icon={Droplets} label={t('todayMilk')} value={<><CountUp to={m.todayL} format={(v) => ltr(v)} /> L</>} sub={`${t('morning')} ${ltr(m.mL)} · ${t('evening')} ${ltr(m.eL)}`} tone="teal" />
+        <Stat icon={Milk} label={t('cow')} value={<><CountUp to={m.cowL} format={(v) => ltr(v)} /> L</>} sub={`${t('fat')} ${m.fatC || '–'} · ${t('snf')} ${m.snfC || '–'}`} />
+        <Stat icon={Droplet} label={t('buffalo')} value={<><CountUp to={m.bufL} format={(v) => ltr(v)} /> L</>} sub={`${t('fat')} ${m.fatB || '–'} · ${t('snf')} ${m.snfB || '–'}`} />
+        <Stat icon={m.pending.length ? Clock : CheckCircle2} label={`${t('reported')} (${t(m.shift)})`} value={`${m.reported}/${m.total}`} sub={m.pending.length ? `${m.pending.length} ${t('pending')}` : '✓'} tone={m.pending.length ? 'amber' : 'green'} />
       </div>
       <div className="grid2">
-        <Card title={t('last7') + ' – ' + t('litres')}><Bars data={m.trend} fmt={(v) => (v / 1000).toFixed(1) + 'k'} /></Card>
-        <Card title={t('pending') + ' – ' + t(m.shift)} right={<button className="btn small" onClick={() => go('receipt')}>{t('receipt')} →</button>}>
-          {m.pending.length ? <ul className="list">{m.pending.map((s) => <li key={s.id}><b>{s.code}</b> {s.name}<small>{s.village} · {s.phone}</small></li>)}</ul> : <Empty text={lang === 'en' ? 'All societies reported ✓' : 'सर्व संस्थांचे दूध आले ✓'} />}
+        <Card title={<><BarChart3 size={18} color="var(--brand)" />{t('last7') + ' – ' + t('litres')}</>}><Bars data={m.trend} fmt={(v) => (v / 1000).toFixed(1) + 'k'} /></Card>
+        <Card title={<><Clock size={18} color="var(--butter)" />{t('pending') + ' – ' + t(m.shift)}</>} right={<button className="btn small" onClick={() => go('receipt')}>{t('receipt')} <ArrowRight /></button>}>
+          {m.pending.length ? <ul className="list">{m.pending.slice(0, 6).map((s) => <li key={s.id}><b>{s.code}</b> {s.name}<small>{s.village} · {s.phone}</small></li>)}{m.pending.length > 6 && <li><button className="btn small" onClick={() => go('receipt')}>+{m.pending.length - 6} {en ? 'more' : 'आणखी'}</button></li>}</ul> : <Empty text={en ? 'All societies reported ✓' : 'सर्व संस्थांचे दूध आले ✓'} />}
         </Card>
-        <Card title={t('top') + ' (3 ' + (lang === 'en' ? 'days' : 'दिवस') + ')'}>
-          <table className="tbl"><tbody>{m.top.map(([id, q]) => <tr key={id}><td><b>{name(id)?.code}</b> {name(id)?.name}</td><td className="r">{ltr(q)} L</td></tr>)}</tbody></table>
+        <Card title={<><Trophy size={18} color="var(--butter)" />{t('top') + ' (3 ' + (en ? 'days' : 'दिवस') + ')'}</>}>
+          <table className="tbl"><tbody>{m.top.map(([id, q], i) => <tr key={id}><td><Badge tone={i === 0 ? 'amber' : ''}>#{i + 1}</Badge> <b>{name(id)?.code}</b> {name(id)?.name}</td><td className="r"><b>{ltr(q)}</b> L</td></tr>)}</tbody></table>
         </Card>
-        <Card title={t('falling')}>
-          {m.falling.length ? <table className="tbl"><tbody>{m.falling.map((x) => <tr key={x.s.id}><td><b>{x.s.code}</b> {x.s.name}</td><td className="r"><Badge tone="red">{x.chg.toFixed(1)}%</Badge></td></tr>)}</tbody></table> : <Empty />}
+        <Card title={<><TrendingDown size={18} color="var(--red)" />{t('falling')}</>}>
+          {m.falling.length ? <table className="tbl"><tbody>{m.falling.map((x) => <tr key={x.s.id}><td><b>{x.s.code}</b> {x.s.name}</td><td className="r"><Badge tone="red">{x.chg.toFixed(1)}%</Badge></td></tr>)}</tbody></table> : <Empty text={en ? 'No society is falling ✓' : 'कोणत्याही संस्थेचे दूध घटत नाही ✓'} />}
         </Card>
-        <Card title={t('gainLoss') + ' (' + (lang === 'en' ? 'yesterday' : 'काल') + ')'} right={<button className="btn small" onClick={() => go('routes')}>{t('routes')} →</button>}>
+        <Card title={<><Truck size={18} color="var(--brand)" />{t('gainLoss') + ' (' + (en ? 'yesterday' : 'काल') + ')'}</>} right={<button className="btn small" onClick={() => go('routes')}>{t('routes')} <ArrowRight /></button>}>
           <table className="tbl"><thead><tr><th>{t('route')}</th><th className="r">{t('society')}</th><th className="r">Plant</th><th className="r">±</th></tr></thead>
-            <tbody>{m.gl.map((g) => <tr key={g.rt.id}><td>{g.rt.code}</td><td className="r">{ltr(g.soc)}</td><td className="r">{g.diff === null ? '–' : ltr(g.plant)}</td>
-              <td className="r">{g.diff === null ? <Badge tone="amber">{lang === 'en' ? 'not entered' : 'नोंद नाही'}</Badge> : <Badge tone={g.diff < 0 ? 'red' : 'green'}>{g.diff > 0 ? '+' : ''}{ltr(g.diff)}</Badge>}</td></tr>)}</tbody></table>
+            <tbody>{m.gl.map((g) => <tr key={g.rt.id}><td><b>{g.rt.code}</b></td><td className="r">{ltr(g.soc)}</td><td className="r">{g.diff === null ? '–' : ltr(g.plant)}</td>
+              <td className="r">{g.diff === null ? <Badge tone="amber">{en ? 'not entered' : 'नोंद नाही'}</Badge> : <Badge tone={g.diff < 0 ? 'red' : 'green'}>{g.diff > 0 ? '+' : ''}{ltr(g.diff)}</Badge>}</td></tr>)}</tbody></table>
         </Card>
-        <Card title={lang === 'en' ? 'Money position' : 'आर्थिक स्थिती'}>
-          <div className="kv"><span>{t('payable')} ({lang === 'en' ? 'unpaid bills' : 'न दिलेली बिले'})</span><b>{inr(m.unpaid)}</b></div>
+        <Card title={<><Wallet size={18} color="var(--grass)" />{en ? 'Money position' : 'आर्थिक स्थिती'}</>}>
+          <div className="kv"><span>{t('payable')} ({en ? 'unpaid bills' : 'न दिलेली बिले'})</span><b>{inr(m.unpaid)}</b></div>
           <div className="kv"><span>{t('feedDue')}</span><b>{inr(m.feedDue)}</b></div>
           <div className="kv"><span>{t('loanDue')}</span><b>{inr(m.loanDue)}</b></div>
-          <div className="kv"><span>{lang === 'en' ? 'Rejected cans (7 days)' : 'नाकारलेले कॅन (7 दिवस)'}</span><b>{m.rejToday.length}</b></div>
-          <div className="kv"><span>{lang === 'en' ? 'Last bill period' : 'शेवटचे बिल'}</span><b>{m.lastBill ? `${m.lastBill.start} → ${m.lastBill.end}` : '–'}</b></div>
+          <div className="kv"><span>{en ? 'Rejected cans (7 days)' : 'नाकारलेले कॅन (7 दिवस)'}</span><b>{m.rejToday.length}</b></div>
+          <div className="kv"><span>{en ? 'Last bill period' : 'शेवटचे बिल'}</span><b>{m.lastBill ? `${m.lastBill.start} → ${m.lastBill.end}` : '–'}</b></div>
         </Card>
       </div>
     </div>

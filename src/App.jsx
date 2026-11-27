@@ -1,8 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  LayoutDashboard, Milk, Truck, Building2, TrendingUp, ReceiptText, Scissors, Wheat, Landmark, FileBarChart,
+  Megaphone, Settings as SettingsIcon, Menu, Moon, Sun, LogOut, Calculator, Home, ArrowLeft, ArrowRight, X, BookOpen,
+} from 'lucide-react';
 import { useStore } from './store.js';
+import { Logo } from './logo.jsx';
 import { LangCtx, useT } from './i18n.js';
 import { Toaster, Seg, ConfirmHost } from './ui.jsx';
-import { InstallPrompt, NetStatus, useBackClose, useNativeBackButton } from './mobile.jsx';
+import { InstallPrompt, NetStatus, useBackClose, useNativeBackButton, isStandalone } from './mobile.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Receipt from './pages/Receipt.jsx';
 import Societies from './pages/Societies.jsx';
@@ -17,30 +23,43 @@ import Notices from './pages/Notices.jsx';
 import Settings from './pages/Settings.jsx';
 import Passbook from './pages/Passbook.jsx';
 
-const PAGES = {
-  dashboard: { icon: '📊', C: Dashboard, roles: ['admin', 'supervisor', 'accountant'] },
-  receipt: { icon: '🥛', C: Receipt, roles: ['admin', 'supervisor'] },
-  routes: { icon: '🚚', C: RoutesPage, roles: ['admin', 'supervisor'] },
-  societies: { icon: '🏘️', C: Societies, roles: ['admin', 'supervisor', 'accountant'] },
-  rates: { icon: '📈', C: Rates, roles: ['admin'] },
-  billing: { icon: '🧾', C: Billing, roles: ['admin', 'accountant'] },
-  deductions: { icon: '✂️', C: Deductions, roles: ['admin', 'accountant'] },
-  feed: { icon: '🌾', C: Feed, roles: ['admin', 'accountant'] },
-  loans: { icon: '🏦', C: Loans, roles: ['admin', 'accountant'] },
-  reports: { icon: '📑', C: Reports, roles: ['admin', 'supervisor', 'accountant'] },
-  notices: { icon: '📢', C: Notices, roles: ['admin', 'supervisor'] },
-  settings: { icon: '⚙️', C: Settings, roles: ['admin'] },
-};
-const MOBILE_TABS = ['dashboard', 'receipt', 'billing', 'reports'];
+// The landing page and its 3D scenes load only when needed, so the daily app stays fast.
+const Landing = React.lazy(() => import('./landing/Landing.jsx'));
+const LoginScene = React.lazy(() => import('./landing/LoginScene.jsx'));
 
-function Logo({ size = 36 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0F766E" /><path d="M32 10c6 9 12 16 12 23a12 12 0 0 1-24 0c0-7 6-14 12-23z" fill="#fff" /><path d="M8 50c8-8 40-8 48 0" stroke="#F59E0B" strokeWidth="5" fill="none" strokeLinecap="round" /></svg>
-  );
+const PAGES = {
+  dashboard: { Icon: LayoutDashboard, C: Dashboard, roles: ['admin', 'supervisor', 'accountant'], g: 'daily' },
+  receipt: { Icon: Milk, C: Receipt, roles: ['admin', 'supervisor'], g: 'daily' },
+  routes: { Icon: Truck, C: RoutesPage, roles: ['admin', 'supervisor'], g: 'daily' },
+  billing: { Icon: ReceiptText, C: Billing, roles: ['admin', 'accountant'], g: 'money' },
+  deductions: { Icon: Scissors, C: Deductions, roles: ['admin', 'accountant'], g: 'money' },
+  feed: { Icon: Wheat, C: Feed, roles: ['admin', 'accountant'], g: 'money' },
+  loans: { Icon: Landmark, C: Loans, roles: ['admin', 'accountant'], g: 'money' },
+  societies: { Icon: Building2, C: Societies, roles: ['admin', 'supervisor', 'accountant'], g: 'masters' },
+  rates: { Icon: TrendingUp, C: Rates, roles: ['admin'], g: 'masters' },
+  reports: { Icon: FileBarChart, C: Reports, roles: ['admin', 'supervisor', 'accountant'], g: 'more' },
+  notices: { Icon: Megaphone, C: Notices, roles: ['admin', 'supervisor'], g: 'more' },
+  settings: { Icon: SettingsIcon, C: Settings, roles: ['admin'], g: 'more' },
+};
+const GROUPS = { daily: ['दैनंदिन', 'Daily work'], money: ['पैसा', 'Money'], masters: ['मास्टर', 'Masters'], more: ['इतर', 'More'] };
+const MOBILE_TABS = ['dashboard', 'receipt', 'billing', 'reports'];
+const ROLE_ICONS = { admin: Building2, supervisor: Truck, accountant: Calculator, secretary: Home };
+
+function Ambient() { return <div className="ambient" aria-hidden="true"><i /><i /><i /></div>; }
+
+function useTheme() {
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('ds_theme') || 'light'; } catch { return 'light'; } });
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#071a21' : '#0F766E');
+    try { localStorage.setItem('ds_theme', theme); } catch { /* ignore */ }
+  }, [theme]);
+  return [theme, () => setTheme((x) => (x === 'dark' ? 'light' : 'dark'))];
 }
 
-function Login({ data, onLogin, lang, setLang }) {
+function Login({ data, onLogin, lang, setLang, goHome }) {
   const t = useT();
+  const en = lang === 'en';
   const [role, setRole] = useState('admin');
   const [pin, setPin] = useState('');
   const [code, setCode] = useState('');
@@ -51,33 +70,42 @@ function Login({ data, onLogin, lang, setLang }) {
     if (role === 'secretary') {
       const soc = data.societies.find((x) => x.code === code.trim());
       if (soc && soc.pin === pin) return onLogin({ role, society_id: soc.id, name: soc.name });
-      return setErr(lang === 'en' ? 'Wrong society code or PIN' : 'संस्था कोड किंवा पिन चुकीचा');
+      return setErr(en ? 'Wrong society code or PIN' : 'संस्था कोड किंवा पिन चुकीचा');
     }
     const ok = { admin: s.admin_pin, supervisor: s.supervisor_pin, accountant: s.accountant_pin }[role];
     if (pin === ok) return onLogin({ role, name: t(role) });
-    setErr(lang === 'en' ? 'Wrong PIN' : 'पिन चुकीचा');
+    setErr(en ? 'Wrong PIN' : 'पिन चुकीचा');
   };
   return (
     <div className="login">
-      <form className="login-card" onSubmit={submit}>
-        <div className="brand-big"><Logo size={56} /><div><h1>DudhSetu <span>दूधसेतू</span></h1><p>{t('appTag')}</p></div></div>
-        <div className="sangh-name">{lang === 'en' ? data.settings.sangh_name : data.settings.sangh_name_mr}</div>
-        <Seg options={[{ value: 'mr', label: 'मराठी' }, { value: 'en', label: 'English' }]} value={lang} onChange={setLang} />
-        <label className="field wide"><span>{t('role')}</span>
-          <div className="role-grid">
-            {['admin', 'supervisor', 'accountant', 'secretary'].map((r) => (
-              <button type="button" key={r} className={'role ' + (role === r ? 'on' : '')} onClick={() => { setRole(r); setErr(''); }}>
-                <span>{{ admin: '🏢', supervisor: '🚚', accountant: '🧮', secretary: '🏘️' }[r]}</span>{t(r)}
-              </button>
-            ))}
-          </div>
-        </label>
-        {role === 'secretary' && <label className="field wide"><span>{t('society')} कोड / code</span><input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="101" /></label>}
-        <label className="field wide"><span>{t('pin')}</span><input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" /></label>
-        {err && <div className="err">{err}</div>}
-        <button className="btn primary big wide">{t('login')} →</button>
-        <p className="hint">Demo PIN: admin 1234 · supervisor 2222 · accountant 3333 · society 101 / PIN 1000</p>
-      </form>
+      <aside className="login-art">
+        <Suspense fallback={null}><LoginScene /></Suspense>
+        <div className="la-top">{!isStandalone() && <a className="back" href="#home" onClick={(e) => { e.preventDefault(); goHome(); }}><ArrowLeft size={18} /> {en ? 'Back to home' : 'मुख्य पान'}</a>}</div>
+        <div className="la-bottom">
+          <h2>{en ? 'Every litre, every society, one bridge.' : 'प्रत्येक लिटर, प्रत्येक संस्था – एक सेतू.'}</h2>
+          <p>{en ? 'Milk receipt, rates, bills, cattle feed and loans for your dudh sangh – in Marathi, on any phone.' : 'दूध स्वीकृती, दर, बिले, पशुखाद्य व कर्ज – मराठीत, कोणत्याही फोनवर.'}</p>
+        </div>
+      </aside>
+      <div className="login-side">
+        <motion.form className="login-card" onSubmit={submit} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="brand-big"><Logo size={56} /><div><h1><b>DudhSetu</b> <span>दूधसेतू</span></h1><p>{t('appTag')}</p></div></div>
+          <div className="sangh-name">{en ? data.settings.sangh_name : data.settings.sangh_name_mr}</div>
+          <Seg options={[{ value: 'mr', label: 'मराठी' }, { value: 'en', label: 'English' }]} value={lang} onChange={setLang} />
+          <label className="field wide"><span>{t('role')}</span>
+            <div className="role-grid">
+              {['admin', 'supervisor', 'accountant', 'secretary'].map((r) => {
+                const I = ROLE_ICONS[r];
+                return <button type="button" key={r} className={'role ' + (role === r ? 'on' : '')} onClick={() => { setRole(r); setErr(''); }}><I />{t(r)}</button>;
+              })}
+            </div>
+          </label>
+          {role === 'secretary' && <label className="field wide"><span>{t('society')} कोड / code</span><input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="101" /></label>}
+          <label className="field wide"><span>{t('pin')}</span><input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" /></label>
+          {err && <div className="err">{err}</div>}
+          <button className="btn primary big wide">{t('login')} <ArrowRight /></button>
+          <p className="hint">Demo PIN: admin 1234 · supervisor 2222 · accountant 3333 · society 101 / PIN 1000</p>
+        </motion.form>
+      </div>
     </div>
   );
 }
@@ -86,67 +114,120 @@ export default function App() {
   const [data, update] = useStore();
   const [lang, setLangState] = useState(data.settings.lang || 'mr');
   const setLang = (l) => { setLangState(l); update((d) => { d.settings.lang = l; }); };
+  const [theme, toggleTheme] = useTheme();
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('ds_user')); } catch { return null; } });
-  const hashPage = () => { const h = location.hash.slice(1); return h in PAGES ? h : 'dashboard'; };
-  const [page, setPageState] = useState(hashPage);
+  const readHash = () => location.hash.slice(1);
+  const [hash, setHash] = useState(readHash);
   const [menu, setMenu] = useState(false);
   // Screens are #hash history entries, so the phone back button returns to the previous screen.
-  const setPage = (p) => { if (location.hash.slice(1) !== p) location.hash = p; else setPageState(p); };
-  useEffect(() => { const f = () => { setPageState(hashPage()); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
+  const go = (p) => { if (readHash() !== p) location.hash = p; else setHash(p); };
+  useEffect(() => { const f = () => { setHash(readHash()); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useNativeBackButton();
   useBackClose(menu, () => setMenu(false));
 
-  const login = (u) => { try { sessionStorage.setItem('ds_user', JSON.stringify(u)); } catch { /* storage blocked */ } setUser(u); history.replaceState(null, '', '#' + (u.role === 'supervisor' ? 'receipt' : 'dashboard')); setPageState(u.role === 'supervisor' ? 'receipt' : 'dashboard'); };
-  const logout = () => { try { sessionStorage.removeItem('ds_user'); } catch { /* ignore */ } setUser(null); };
+  const login = (u) => {
+    try { sessionStorage.setItem('ds_user', JSON.stringify(u)); } catch { /* storage blocked */ }
+    const start = u.role === 'supervisor' ? 'receipt' : 'dashboard';
+    history.replaceState(null, '', '#' + start); setHash(start); setUser(u);
+  };
+  const logout = () => { try { sessionStorage.removeItem('ds_user'); } catch { /* ignore */ } setUser(null); history.replaceState(null, '', '#login'); setHash('login'); };
 
-  if (!user) return <LangCtx.Provider value={lang}><Login data={data} onLogin={login} lang={lang} setLang={setLang} /><InstallPrompt /><Toaster /></LangCtx.Provider>;
-  if (user.role === 'secretary') {
-    return <LangCtx.Provider value={lang}><Shell lang={lang} setLang={setLang} user={user} logout={logout} data={data}><Passbook data={data} user={user} /></Shell><InstallPrompt /><Toaster /><ConfirmHost /></LangCtx.Provider>;
+  const wrap = (node) => <LangCtx.Provider value={lang}><Ambient />{node}<InstallPrompt /><Toaster /><ConfirmHost /></LangCtx.Provider>;
+
+  if (!user) {
+    // Installed app (Android/iOS) opens straight to login; the website shows the landing page first.
+    const showLanding = hash !== 'login' && !isStandalone();
+    if (showLanding) {
+      return <LangCtx.Provider value={lang}><Suspense fallback={<div className="landing-loading"><Logo size={64} /></div>}>
+        <Landing lang={lang} setLang={setLang} theme={theme} toggleTheme={toggleTheme} onOpenApp={() => go('login')} /></Suspense><Toaster /></LangCtx.Provider>;
+    }
+    return wrap(<Login data={data} onLogin={login} lang={lang} setLang={setLang} goHome={() => go('home')} />);
   }
+  const shellProps = { lang, setLang, user, logout, data, theme, toggleTheme };
+  if (user.role === 'secretary') return wrap(<Shell {...shellProps} title={['पासबुक', 'Passbook']}><Passbook data={data} user={user} /></Shell>);
+
   const allowed = Object.keys(PAGES).filter((k) => PAGES[k].roles.includes(user.role));
-  const cur = allowed.includes(page) ? page : allowed[0];
+  const cur = allowed.includes(hash) ? hash : allowed[0];
   const P = PAGES[cur].C;
-  return (
-    <LangCtx.Provider value={lang}>
-      <Shell lang={lang} setLang={setLang} user={user} logout={logout} data={data} nav={{ allowed, cur, setPage, menu, setMenu }}>
-        <P data={data} update={update} user={user} go={setPage} />
-      </Shell>
-      <InstallPrompt /><Toaster /><ConfirmHost />
-    </LangCtx.Provider>
+  return wrap(
+    <Shell {...shellProps} nav={{ allowed, cur, go, menu, setMenu }}>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={cur} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .25, ease: [0.22, 1, 0.36, 1] }}>
+          <P data={data} update={update} user={user} go={go} />
+        </motion.div>
+      </AnimatePresence>
+    </Shell>,
   );
 }
 
-function Shell({ children, lang, setLang, user, logout, data, nav }) {
+function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggleTheme, title }) {
   const t = useT();
+  const en = lang === 'en';
+  const initials = (user.name || '?').replace(/[^\p{L}\p{N} ]/gu, '').split(' ').map((w) => w[0]).join('').slice(0, 2);
+  const pageTitle = nav ? t(nav.cur) : (en ? title[1] : title[0]);
+  const PageIcon = nav ? PAGES[nav.cur].Icon : BookOpen;
+  const pick = (k) => { if (nav.menu) { nav.setMenu(false); setTimeout(() => nav.go(k), 60); } else nav.go(k); };
   return (
     <div className={'app' + (nav ? '' : ' no-nav')}>
-      <header className="topbar no-print">
-        {nav && <button className="btn ghost menu-btn" onClick={() => nav.setMenu(!nav.menu)} aria-label="menu">☰</button>}
-        <div className="brand"><Logo size={30} /><div><b>DudhSetu</b><small>{lang === 'en' ? data.settings.sangh_name : data.settings.sangh_name_mr}</small></div></div>
-        <div className="row gap">
-          <button className="btn ghost lang" onClick={() => setLang(lang === 'mr' ? 'en' : 'mr')}>{lang === 'mr' ? 'EN' : 'मरा'}</button>
-          <span className="user-chip">{user.name}</span>
-          <button className="btn ghost" onClick={logout} title={t('logout')}>⎋</button>
-        </div>
-      </header>
+      {nav && nav.menu && <div className="side-scrim" onClick={() => nav.setMenu(false)} />}
       {nav && (
-        <nav className={'side no-print' + (nav.menu ? ' open' : '')} onClick={() => nav.menu && nav.setMenu(false)}>
-          {nav.allowed.map((k) => (
-            <button key={k} className={'nav-i' + (nav.cur === k ? ' on' : '')} onClick={(e) => { e.stopPropagation(); if (nav.menu) { nav.setMenu(false); setTimeout(() => nav.setPage(k), 60); } else nav.setPage(k); }}>
-              <span className="ic">{PAGES[k].icon}</span>{t(k)}
-            </button>
-          ))}
-          <div className="side-foot">DudhSetu v1.0 · {t('appTag')}</div>
+        <nav className={'side no-print' + (nav.menu ? ' open' : '')} aria-label="Main menu">
+          <div className="side-in">
+            <div className="side-head">
+              <div className="brand"><Logo size={38} /><div><b>DudhSetu</b><small>{en ? data.settings.sangh_name : data.settings.sangh_name_mr}</small></div></div>
+              <button className="btn ghost icon-btn menu-btn" onClick={() => nav.setMenu(false)} aria-label="close"><X /></button>
+            </div>
+            <div className="side-scroll">
+              {Object.keys(GROUPS).map((g) => {
+                const items = nav.allowed.filter((k) => PAGES[k].g === g);
+                if (!items.length) return null;
+                return (
+                  <div key={g}>
+                    <div className="side-group">{en ? GROUPS[g][1] : GROUPS[g][0]}</div>
+                    {items.map((k) => {
+                      const I = PAGES[k].Icon;
+                      return (
+                        <button key={k} className={'nav-i' + (nav.cur === k ? ' on' : '')} onClick={() => pick(k)}>
+                          {nav.cur === k && <motion.span layoutId="side-pill" className="pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
+                          <span className="ic"><I /></span><span>{t(k)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="side-foot"><span>DudhSetu v2.0</span><span>{t('appTag')}</span></div>
+          </div>
         </nav>
       )}
+      <header className="topbar no-print">
+        <div className="row gap" style={{ minWidth: 0 }}>
+          {nav && <button className="btn ghost icon-btn menu-btn" onClick={() => nav.setMenu(!nav.menu)} aria-label="menu"><Menu /></button>}
+          {!nav && <Logo size={34} />}
+          <div className="topbar-title"><PageIcon size={20} color="var(--brand)" style={{ alignSelf: 'center', flex: 'none' }} /><b>{pageTitle}</b><span>· {en ? data.settings.sangh_name : data.settings.sangh_name_mr}</span></div>
+        </div>
+        <div className="row gap">
+          <button className="btn ghost icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun /> : <Moon />}</button>
+          <button className="btn ghost lang icon-btn" onClick={() => setLang(lang === 'mr' ? 'en' : 'mr')}>{lang === 'mr' ? 'EN' : 'मरा'}</button>
+          <span className="user-chip"><i>{initials || 'DS'}</i><b>{user.name}</b></span>
+          <button className="btn ghost icon-btn" onClick={logout} title={t('logout')} aria-label={t('logout')}><LogOut /></button>
+        </div>
+      </header>
       <main className="main"><NetStatus />{children}</main>
       {nav && (
-        <nav className="tabs no-print">
-          {MOBILE_TABS.filter((k) => nav.allowed.includes(k)).map((k) => (
-            <button key={k} className={nav.cur === k ? 'on' : ''} onClick={() => nav.setPage(k)}><span>{PAGES[k].icon}</span>{t(k)}</button>
-          ))}
-          <button onClick={() => nav.setMenu(true)}><span>☰</span>{lang === 'en' ? 'More' : 'अधिक'}</button>
+        <nav className="tabs no-print" aria-label="Quick navigation">
+          {MOBILE_TABS.filter((k) => nav.allowed.includes(k)).map((k) => {
+            const I = PAGES[k].Icon;
+            return (
+              <button key={k} className={nav.cur === k ? 'on' : ''} onClick={() => nav.go(k)}>
+                {nav.cur === k && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                <I /><span>{t(k)}</span>
+              </button>
+            );
+          })}
+          <button onClick={() => nav.setMenu(true)}><Menu /><span>{en ? 'More' : 'अधिक'}</span></button>
         </nav>
       )}
     </div>

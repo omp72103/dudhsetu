@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Pencil, Copy } from 'lucide-react';
 import { Card, Field, Num, Seg, Modal, Badge, toast } from '../ui.jsx';
 import { uid, today, calcRate, round2, audit } from '../store.js';
 
@@ -47,8 +48,8 @@ export default function Rates({ data, update, user }) {
               <td><b>{r.name || '–'}</b></td><td>{r.animal === 'cow' ? '🐄' : '🐃'}</td><td>{r.effective_date}</td>
               <td className="r">₹{r.base_rate} @ {r.base_fat}/{r.base_snf}</td><td className="r">{r.fat_step}</td><td className="r">{r.snf_step}</td>
               <td>{r.active ? <Badge tone="green">{lang === 'en' ? 'Active' : 'सक्रिय'}</Badge> : <Badge>{lang === 'en' ? 'Off' : 'बंद'}</Badge>}</td>
-              <td className="actions"><button className="btn tiny" onClick={(e) => { e.stopPropagation(); setEdit({ ...r }); }}>✎</button>
-                <button className="btn tiny" onClick={(e) => { e.stopPropagation(); setEdit({ ...r, id: undefined, name: r.name + ' (new)', effective_date: today() }); }}>⧉</button></td>
+              <td className="actions"><button className="btn tiny" onClick={(e) => { e.stopPropagation(); setEdit({ ...r }); }}><Pencil /></button>
+                <button className="btn tiny" onClick={(e) => { e.stopPropagation(); setEdit({ ...r, id: undefined, name: r.name + ' (new)', effective_date: today() }); }}><Copy /></button></td>
             </tr>))}</tbody>
         </table></div>
       </Card>

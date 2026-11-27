@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from './i18n.js';
 import { useBackClose } from './mobile.jsx';
+import { Inbox } from 'lucide-react';
+import { animate, useInView } from 'framer-motion';
 
 export const Card = ({ title, right, children, className = '' }) => (
   <section className={'card ' + className}>
@@ -9,13 +11,26 @@ export const Card = ({ title, right, children, className = '' }) => (
   </section>
 );
 
-export const Stat = ({ label, value, sub, tone }) => (
-  <div className={'stat ' + (tone || '')}>
-    <div className="stat-l">{label}</div>
+export const Stat = ({ label, value, sub, tone, icon: Icon, onClick }) => (
+  <div className={'stat ' + (tone || '')} onClick={onClick} role={onClick ? 'button' : undefined}>
+    <div className="stat-top"><div className="stat-l">{label}</div>{Icon && <span className="stat-ic"><Icon /></span>}</div>
     <div className="stat-v">{value}</div>
     {sub && <div className="stat-s">{sub}</div>}
   </div>
 );
+
+// Number that counts up when it scrolls into view (as on the MITK ERP landing).
+export function CountUp({ to, format = (v) => Math.round(v).toLocaleString('en-IN'), duration = 1.1 }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true });
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const c = animate(0, Number(to) || 0, { duration, ease: [0.22, 1, 0.36, 1], onUpdate: setV });
+    return () => c.stop();
+  }, [inView, to, duration]);
+  return <span ref={ref}>{format(v)}</span>;
+}
 
 export const Field = ({ label, children, wide }) => (
   <label className={'field' + (wide ? ' wide' : '')}><span>{label}</span>{children}</label>
@@ -100,7 +115,7 @@ export function Bars({ data, height = 150, fmt = (v) => v }) {
   );
 }
 
-export function Empty({ text }) { const t = useT(); return <div className="empty">{text || t('noData')}</div>; }
+export function Empty({ text }) { const t = useT(); return <div className="empty"><Inbox />{text || t('noData')}</div>; }
 
 // In-app confirm dialog (browser confirm() is blocked in some hosts and looks poor on phones)
 let askSet = null;

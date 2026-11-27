@@ -7,6 +7,19 @@ dairy societies: milk receipt at the dock, rate charts, route gain/loss, 10-day 
 automatic cattle-feed and loan recovery, cattle feed stock, loans, notices, reports and a passbook
 for society secretaries. Marathi first, with a one-tap English switch, and built for phones.
 
+## Design
+
+- **Landing page** (`src/landing/`) – the website opens on an animated landing page: a three.js hero with a floating
+  dairy-farm island and a glass milk bottle with moving milk, a scroll-driven 3D journey (village society → route
+  tanker → chilling centre → sangh plant), 3D tilt feature cards, a dashboard preview that tilts flat as you scroll,
+  a rotating phone mock, count-up numbers and role cards. All 3D models are generated in code; three.js loads only
+  for the landing and login pages. The installed phone app skips the landing page and opens on login.
+- **App UI** – same design language as the MITK campus ERP: floating glass top bar and sidebar (grouped menu with an
+  animated active pill), glass "clay" cards, ambient glow, Sora + Manrope headings/body with Mukta for Marathi,
+  gradient accents and scrollbars, lucide icons, page transitions, count-up stats, bottom-sheet dialogs and a
+  floating bottom tab bar on phones. Dairy palette: milk white, sky→teal gradient, butter accent, grass green.
+- **Dark mode** – moon/sun button in the top bar (remembered per device).
+
 ## Logins
 
 | Role | Sees | Demo login |

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Pencil, Trash2, MessageCircle, Check, Ban, Scale, FlaskConical } from 'lucide-react';
 import { Card, Field, Num, Seg, SocietyPicker, Badge, Modal, toast, Empty, ask } from '../ui.jsx';
 import { today, currentShift, activeRateChart, calcRate, snfFromDegree, qualityStatus, round2, ltr, inr, uid, audit, waLink } from '../store.js';
 
@@ -96,8 +97,8 @@ export default function Receipt({ data, update, user }) {
     <div className="page">
       <div className="page-h"><h2>{t('receipt')}</h2>
         <div className="row gap wrap no-print">
-          <button className="btn small" onClick={() => connect('scale')}>⚖️ {serial?.scale ? '✓' : ''} {lang === 'en' ? 'Scale' : 'वजनकाटा'}</button>
-          <button className="btn small" onClick={() => connect('analyzer')}>🧪 {serial?.analyzer ? '✓' : ''} {lang === 'en' ? 'Analyzer' : 'मिल्को टेस्टर'}</button>
+          <button className="btn small" onClick={() => connect('scale')}><Scale /> {serial?.scale ? '✓' : ''} {lang === 'en' ? 'Scale' : 'वजनकाटा'}</button>
+          <button className="btn small" onClick={() => connect('analyzer')}><FlaskConical /> {serial?.analyzer ? '✓' : ''} {lang === 'en' ? 'Analyzer' : 'मिल्को टेस्टर'}</button>
         </div>
       </div>
       <Card className={editing ? 'editing' : ''} title={editing ? (lang === 'en' ? 'Editing entry' : 'नोंद बदलत आहे') : null}>
@@ -123,8 +124,8 @@ export default function Receipt({ data, update, user }) {
           {s.use_degree && snf > 0 && <div><small>{t('snf')}</small><b>{snf}</b></div>}
         </div>
         <div className="row gap wrap">
-          <button className="btn primary big grow" onClick={() => save(false)}>✓ {t('save')}</button>
-          <button className="btn danger big" onClick={() => setRejectOpen(true)}>✕ {t('reject')}</button>
+          <button className="btn primary big grow" onClick={() => save(false)}><Check /> {t('save')}</button>
+          <button className="btn danger big" onClick={() => setRejectOpen(true)}><Ban /> {t('reject')}</button>
           {editing && <button className="btn big" onClick={() => { setEditing(null); setF(blank); setSid(''); }}>{t('cancel')}</button>}
         </div>
       </Card>
@@ -143,9 +144,9 @@ export default function Receipt({ data, update, user }) {
                   <td className="r">{r.snf}</td>
                   <td className="r">{r.rejected ? <Badge tone="red">{t('rejected')}</Badge> : inr(r.amount)}</td>
                   <td className="actions">
-                    <a className="btn tiny" href={waLink(so?.phone, slip(r))} target="_blank" rel="noreferrer">💬</a>
-                    <button className="btn tiny" onClick={() => startEdit(r)}>✎</button>
-                    <button className="btn tiny" onClick={() => remove(r)}>🗑</button>
+                    <a className="btn tiny" href={waLink(so?.phone, slip(r))} target="_blank" rel="noreferrer"><MessageCircle /></a>
+                    <button className="btn tiny" onClick={() => startEdit(r)}><Pencil /></button>
+                    <button className="btn tiny" onClick={() => remove(r)}><Trash2 /></button>
                   </td>
                 </tr>); })}</tbody>
             </table></div>

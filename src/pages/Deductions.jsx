@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Card, Field, Num, Seg, Modal, Badge, SocietyPicker, toast, Empty } from '../ui.jsx';
 import { uid, today, inr, feedOutstanding, loanOutstanding, round2 } from '../store.js';
 
@@ -39,13 +40,13 @@ export default function Deductions({ data, update }) {
               <td className="r">{k.mode === 'percentage' ? k.value + '%' : k.mode === 'amount' ? inr(k.value) : '–'}</td>
               <td className="r">{inr(outstanding(k))}</td>
               <td>{k.active ? <Badge tone="green">{lang === 'en' ? 'Active' : 'सक्रिय'}</Badge> : <Badge>{lang === 'en' ? 'Off' : 'बंद'}</Badge>}</td>
-              <td className="actions"><button className="btn tiny" onClick={() => setRule({ ...k })}>✎</button></td></tr>))}</tbody>
+              <td className="actions"><button className="btn tiny" onClick={() => setRule({ ...k })}><Pencil /></button></td></tr>))}</tbody>
         </table></div> : <Empty />}
       </Card>
       <Card title={lang === 'en' ? 'One-time deductions' : 'एकदाच कपात'}>
         {data.deductions.length ? <table className="tbl"><tbody>{data.deductions.map((x) => (
           <tr key={x.id}><td>{x.date}</td><td><b>{soc(x.society_id)?.code}</b> {soc(x.society_id)?.name}</td><td>{x.note}</td><td className="r">{inr(x.amount)}</td>
-            <td className="actions"><button className="btn tiny" onClick={() => update((d) => { d.deductions = d.deductions.filter((y) => y.id !== x.id); })}>🗑</button></td></tr>))}</tbody></table> : <Empty />}
+            <td className="actions"><button className="btn tiny" onClick={() => update((d) => { d.deductions = d.deductions.filter((y) => y.id !== x.id); })}><Trash2 /></button></td></tr>))}</tbody></table> : <Empty />}
       </Card>
       {rule && (
         <Modal title={lang === 'en' ? 'Kapat rule' : 'कपात नियम'} onClose={() => setRule(null)} footer={<><button className="btn" onClick={() => setRule(null)}>{t('cancel')}</button><button className="btn primary" onClick={saveRule}>{t('save')}</button></>}>

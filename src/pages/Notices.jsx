@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Trash2, MessageCircle } from 'lucide-react';
 import { Card, Field, Seg, SocietyPicker, Modal, toast, Empty } from '../ui.jsx';
 import { uid, today, waLink } from '../store.js';
 
@@ -19,8 +20,8 @@ export default function Notices({ data, update }) {
       {data.notices.length ? data.notices.map((x) => (
         <Card key={x.id} title={x.title} right={<>
           <span className="muted small">{x.date} · {x.to === 'all' ? (lang === 'en' ? 'All societies' : 'सर्व संस्था') : soc(x.society_id)?.name}</span>
-          <a className="btn tiny" target="_blank" rel="noreferrer" href={waLink(x.to === 'all' ? '' : soc(x.society_id)?.phone, `${x.title}\n${x.message}\n— ${data.settings.sangh_name_mr}`)}>💬</a>
-          <button className="btn tiny" onClick={() => update((d) => { d.notices = d.notices.filter((y) => y.id !== x.id); })}>🗑</button></>}>
+          <a className="btn tiny" target="_blank" rel="noreferrer" href={waLink(x.to === 'all' ? '' : soc(x.society_id)?.phone, `${x.title}\n${x.message}\n— ${data.settings.sangh_name_mr}`)}><MessageCircle /></a>
+          <button className="btn tiny" onClick={() => update((d) => { d.notices = d.notices.filter((y) => y.id !== x.id); })}><Trash2 /></button></>}>
           <p className="notice-msg">{x.message}</p>
         </Card>)) : <Card><Empty /></Card>}
       {n && (

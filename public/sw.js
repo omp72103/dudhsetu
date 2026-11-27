@@ -2,7 +2,7 @@
    Network-first for the app shell so installed apps always get the newest code,
    with a cache fallback so milk receipt keeps working with no internet.
    (Same strategy as the Dudh Dairy app.) Bump CACHE on every release. */
-const CACHE = 'dudhsetu-v1-20261127';
+const CACHE = 'dudhsetu-v2-20261127';
 
 self.addEventListener('message', (e) => {
   if (e.data === 'SKIP_WAITING') self.skipWaiting();

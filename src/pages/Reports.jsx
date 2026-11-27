@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Printer, Download } from 'lucide-react';
 import { Card, Field, Seg, SocietyPicker, Badge, Empty } from '../ui.jsx';
 import { today, addDays, round2, ltr, inr, downloadCSV, feedOutstanding, loanOutstanding, qualityStatus } from '../store.js';
 
@@ -70,7 +71,7 @@ export default function Reports({ data }) {
   return (
     <div className="page">
       <div className="page-h"><h2>{t('reports')}</h2>
-        <div className="row gap no-print"><button className="btn" onClick={() => downloadCSV(`${tab}_${today()}`, report.rows)}>⬇ {t('exportCsv')}</button><button className="btn" onClick={() => window.print()}>🖨 {t('print')}</button></div></div>
+        <div className="row gap no-print"><button className="btn" onClick={() => downloadCSV(`${tab}_${today()}`, report.rows)}><Download /> {t('exportCsv')}</button><button className="btn" onClick={() => window.print()}><Printer /> {t('print')}</button></div></div>
       <div className="tabbar no-print">{tabs.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
       <Card>
         <div className="row gap wrap filters no-print">

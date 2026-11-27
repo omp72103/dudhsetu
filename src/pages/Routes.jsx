@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
+import { Pencil } from 'lucide-react';
 import { Card, Field, Num, Seg, Modal, Badge, toast, Empty } from '../ui.jsx';
 import { uid, today, addDays, round2, ltr, currentShift, audit } from '../store.js';
 
@@ -65,7 +66,7 @@ export default function RoutesPage({ data, update, user }) {
       <Card title={lang === 'en' ? 'Routes & vehicles' : 'मार्ग व वाहने'}>
         {data.routes.length ? <div className="tbl-wrap"><table className="tbl"><thead><tr><th>Code</th><th>{lang === 'en' ? 'Name' : 'नाव'}</th><th>{lang === 'en' ? 'Vehicle' : 'वाहन'}</th><th>{lang === 'en' ? 'Driver' : 'चालक'}</th><th>{t('supervisor')}</th><th className="r">{t('societies')}</th><th></th></tr></thead>
           <tbody>{data.routes.map((r) => <tr key={r.id}><td><b>{r.code}</b></td><td>{r.name}</td><td>{r.vehicle}</td><td>{r.driver}</td><td>{r.supervisor}</td><td className="r">{data.societies.filter((s) => s.route_id === r.id).length}</td>
-            <td>{user.role === 'admin' && <button className="btn tiny" onClick={() => setRouteEdit({ ...r })}>✎</button>}</td></tr>)}</tbody></table></div> : <Empty />}
+            <td>{user.role === 'admin' && <button className="btn tiny" onClick={() => setRouteEdit({ ...r })}><Pencil /></button>}</td></tr>)}</tbody></table></div> : <Empty />}
       </Card>
       {edit && (
         <Modal title={`${data.routes.find((x) => x.id === edit.route_id)?.code} · ${edit.date} · ${t(edit.shift)}`} onClose={() => setEdit(null)}
