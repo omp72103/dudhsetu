@@ -216,10 +216,10 @@ function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggle
           <div className="topbar-title"><PageIcon size={20} color="var(--brand)" style={{ alignSelf: 'center', flex: 'none' }} /><b>{pageTitle}</b><span>· {en ? data.settings.sangh_name : data.settings.sangh_name_mr}</span></div>
         </div>
         <div className="row gap">
-          <button className="btn ghost icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun /> : <Moon />}</button>
-          <button className="btn ghost lang icon-btn" onClick={() => setLang(lang === 'mr' ? 'en' : 'mr')}>{lang === 'mr' ? 'EN' : 'मरा'}</button>
-          <span className="user-chip"><i>{initials || 'DS'}</i><b>{user.name}</b></span>
-          <button className="btn ghost icon-btn" onClick={logout} title={t('logout')} aria-label={t('logout')}><LogOut /></button>
+          <button className="btn ghost icon-btn tb-opt" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Light mode' : 'Dark mode'} title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>{theme === 'dark' ? <Sun /> : <Moon />}</button>
+          <button className="btn ghost lang icon-btn tb-opt" onClick={() => setLang(lang === 'mr' ? 'en' : 'mr')}>{lang === 'mr' ? 'EN' : 'मरा'}</button>
+          <span className="user-chip" onClick={() => nav && setProfile(true)} role={nav ? 'button' : undefined}><i>{initials || 'DS'}</i><b>{user.name}</b></span>
+          <button className="btn ghost icon-btn tb-opt" onClick={logout} title={t('logout')} aria-label={t('logout')}><LogOut /></button>
         </div>
       </header>
       <main className="main"><NetStatus />{children}</main>

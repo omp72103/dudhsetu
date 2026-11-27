@@ -168,7 +168,8 @@ export function createJourneyScene(canvas, { labels = [] } = {}) {
       if (!el) return;
       v.copy(anchors[i]).project(camera);
       const vis = v.z < 1 && v.x > -1.1 && v.x < 1.1 && v.y > -1.1 && v.y < 1.1;
-      el.style.transform = `translate(-50%, -100%) translate(${(v.x * 0.5 + 0.5) * w}px, ${(-v.y * 0.5 + 0.5) * h}px)`;
+      const half = (el.offsetWidth || 120) / 2 + 8; const sx = Math.min(w - half, Math.max(half, (v.x * 0.5 + 0.5) * w));
+      el.style.transform = `translate(-50%, -100%) translate(${sx}px, ${(-v.y * 0.5 + 0.5) * h}px)`;
       el.style.opacity = vis ? (i === active ? '1' : '0.55') : '0';
       el.classList.toggle('on', i === active);
     });
