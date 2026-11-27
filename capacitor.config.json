@@ -1,0 +1,9 @@
+{
+  "appId": "in.dudhsetu.app",
+  "appName": "DudhSetu",
+  "webDir": "dist",
+  "backgroundColor": "#0F766E",
+  "android": { "allowMixedContent": false, "captureInput": true },
+  "ios": { "contentInset": "never", "scheme": "DudhSetu" },
+  "plugins": { "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#0F766E" } }
+}

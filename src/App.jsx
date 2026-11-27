@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStore } from './store.js';
 import { LangCtx, useT } from './i18n.js';
 import { Toaster, Seg, ConfirmHost } from './ui.jsx';
+import { InstallPrompt, NetStatus, useBackClose, useNativeBackButton } from './mobile.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Receipt from './pages/Receipt.jsx';
 import Societies from './pages/Societies.jsx';
@@ -86,17 +87,22 @@ export default function App() {
   const [lang, setLangState] = useState(data.settings.lang || 'mr');
   const setLang = (l) => { setLangState(l); update((d) => { d.settings.lang = l; }); };
   const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('ds_user')); } catch { return null; } });
-  const [page, setPage] = useState(() => (location.hash.slice(1) in PAGES ? location.hash.slice(1) : 'dashboard'));
+  const hashPage = () => { const h = location.hash.slice(1); return h in PAGES ? h : 'dashboard'; };
+  const [page, setPageState] = useState(hashPage);
   const [menu, setMenu] = useState(false);
+  // Screens are #hash history entries, so the phone back button returns to the previous screen.
+  const setPage = (p) => { if (location.hash.slice(1) !== p) location.hash = p; else setPageState(p); };
+  useEffect(() => { const f = () => { setPageState(hashPage()); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  useEffect(() => { location.hash = page; window.scrollTo(0, 0); }, [page]);
+  useNativeBackButton();
+  useBackClose(menu, () => setMenu(false));
 
-  const login = (u) => { try { sessionStorage.setItem('ds_user', JSON.stringify(u)); } catch { /* storage blocked */ } setUser(u); setPage(u.role === 'supervisor' ? 'receipt' : 'dashboard'); };
+  const login = (u) => { try { sessionStorage.setItem('ds_user', JSON.stringify(u)); } catch { /* storage blocked */ } setUser(u); history.replaceState(null, '', '#' + (u.role === 'supervisor' ? 'receipt' : 'dashboard')); setPageState(u.role === 'supervisor' ? 'receipt' : 'dashboard'); };
   const logout = () => { try { sessionStorage.removeItem('ds_user'); } catch { /* ignore */ } setUser(null); };
 
-  if (!user) return <LangCtx.Provider value={lang}><Login data={data} onLogin={login} lang={lang} setLang={setLang} /><Toaster /></LangCtx.Provider>;
+  if (!user) return <LangCtx.Provider value={lang}><Login data={data} onLogin={login} lang={lang} setLang={setLang} /><InstallPrompt /><Toaster /></LangCtx.Provider>;
   if (user.role === 'secretary') {
-    return <LangCtx.Provider value={lang}><Shell lang={lang} setLang={setLang} user={user} logout={logout} data={data}><Passbook data={data} user={user} /></Shell><Toaster /><ConfirmHost /></LangCtx.Provider>;
+    return <LangCtx.Provider value={lang}><Shell lang={lang} setLang={setLang} user={user} logout={logout} data={data}><Passbook data={data} user={user} /></Shell><InstallPrompt /><Toaster /><ConfirmHost /></LangCtx.Provider>;
   }
   const allowed = Object.keys(PAGES).filter((k) => PAGES[k].roles.includes(user.role));
   const cur = allowed.includes(page) ? page : allowed[0];
@@ -106,7 +112,7 @@ export default function App() {
       <Shell lang={lang} setLang={setLang} user={user} logout={logout} data={data} nav={{ allowed, cur, setPage, menu, setMenu }}>
         <P data={data} update={update} user={user} go={setPage} />
       </Shell>
-      <Toaster /><ConfirmHost />
+      <InstallPrompt /><Toaster /><ConfirmHost />
     </LangCtx.Provider>
   );
 }
@@ -125,16 +131,16 @@ function Shell({ children, lang, setLang, user, logout, data, nav }) {
         </div>
       </header>
       {nav && (
-        <nav className={'side no-print' + (nav.menu ? ' open' : '')} onClick={() => nav.setMenu(false)}>
+        <nav className={'side no-print' + (nav.menu ? ' open' : '')} onClick={() => nav.menu && nav.setMenu(false)}>
           {nav.allowed.map((k) => (
-            <button key={k} className={'nav-i' + (nav.cur === k ? ' on' : '')} onClick={() => nav.setPage(k)}>
+            <button key={k} className={'nav-i' + (nav.cur === k ? ' on' : '')} onClick={(e) => { e.stopPropagation(); if (nav.menu) { nav.setMenu(false); setTimeout(() => nav.setPage(k), 60); } else nav.setPage(k); }}>
               <span className="ic">{PAGES[k].icon}</span>{t(k)}
             </button>
           ))}
           <div className="side-foot">DudhSetu v1.0 · {t('appTag')}</div>
         </nav>
       )}
-      <main className="main">{children}</main>
+      <main className="main"><NetStatus />{children}</main>
       {nav && (
         <nav className="tabs no-print">
           {MOBILE_TABS.filter((k) => nav.allowed.includes(k)).map((k) => (

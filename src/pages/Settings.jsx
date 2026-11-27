@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { Card, Field, Num, toast, ask } from '../ui.jsx';
 import { resetDemo, importData, today } from '../store.js';
+import { saveFile } from '../mobile.jsx';
 
 export default function Settings({ data, update }) {
   const t = useT();
@@ -14,9 +15,7 @@ export default function Settings({ data, update }) {
     toast(t('saved'));
   };
   const backup = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    a.download = `dudhsetu_backup_${today()}.json`; a.click();
+    saveFile(`dudhsetu_backup_${today()}.json`, new Blob([JSON.stringify(data)], { type: 'application/json' }));
   };
   const restore = (e) => {
     const file = e.target.files[0]; if (!file) return;

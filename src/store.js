@@ -2,6 +2,7 @@
 // Entity names mirror the Base44 Dudh Dairy model, lifted to union (sangh) level,
 // so the data can later be moved into Base44 entities as-is.
 import { useEffect, useState, useCallback } from 'react';
+import { saveFile } from './mobile.jsx';
 
 const KEY = 'dudhsetu_data_v1';
 
@@ -231,8 +232,6 @@ export function downloadCSV(name, rows) {
   const cols = Object.keys(rows[0]);
   const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const csv = '﻿' + [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n');
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  a.download = name + '.csv'; a.click();
+  return saveFile(name + '.csv', new Blob([csv], { type: 'text/csv;charset=utf-8' }));
 }
 export const waLink = (phone, text) => `https://wa.me/${phone ? '91' + String(phone).replace(/\D/g, '').slice(-10) : ''}?text=${encodeURIComponent(text)}`;

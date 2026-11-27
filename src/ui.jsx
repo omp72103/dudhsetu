@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from './i18n.js';
+import { useBackClose } from './mobile.jsx';
 
 export const Card = ({ title, right, children, className = '' }) => (
   <section className={'card ' + className}>
@@ -35,6 +36,7 @@ export function Seg({ options, value, onChange, big }) {
 }
 
 export function Modal({ title, onClose, children, footer }) {
+  useBackClose(true, onClose); // phone back button closes the dialog
   useEffect(() => { const k = (e) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
   return (
     <div className="modal-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

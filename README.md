@@ -35,6 +35,44 @@ Change PINs in **Settings**. Each society's portal PIN is set on the **Societies
 - **Dashboard** – today's litres by shift and animal, average FAT/SNF, societies reported vs pending,
   7-day trend, top and falling societies, yesterday's route gain/loss, money due.
 
+## On phones (Android and iPhone)
+
+DudhSetu follows the same mobile approach as the Dudh Dairy app: an installable app (PWA) for everyone,
+plus a Capacitor native shell for an Android APK / Play Store build.
+
+- **Install from the browser** – Android (Chrome): tap **Install** on the banner, or menu → *Install app*.
+  iPhone (Safari): **Share ⬆️ → Add to Home Screen → Add** (the app shows these steps in Marathi).
+  It opens full-screen with its own icon, like a normal app.
+- **Works offline** – a service worker (`public/sw.js`, network-first like Dudh Dairy) keeps the app opening
+  with no internet; an amber banner shows when offline, and entries keep saving on the phone.
+- **Back button** – every screen is a history entry and every dialog or menu adds one, so the phone's back
+  button closes the dialog or goes to the previous screen instead of quitting. In the Android app, back on
+  the first screen exits.
+- **Phone layout** – bottom tabs, dialogs as bottom sheets, notch and home-bar safe areas, number keypad for
+  figures, 16 px inputs so iPhone doesn't zoom.
+- **Files on phones** – Excel/CSV reports and backups open the phone's share sheet (WhatsApp, Drive, email)
+  instead of a download that installed apps can't do.
+
+### Android APK (automatic)
+
+Every push to `main` runs `.github/workflows/android-apk.yml`, which builds an installable APK.
+Open the repo's **Actions** tab → latest *Android APK* run → download **DudhSetu-android-apk**,
+unzip, copy `DudhSetu-debug.apk` to the phone and open it (allow "install unknown apps" once).
+For the Play Store, build a signed release in Android Studio (`npm run android`).
+
+### Native builds on your computer
+
+```bash
+npm install
+npx cap add android      # once; needs Android Studio + JDK 17
+npm run android          # builds, syncs and opens Android Studio
+npx cap add ios          # once; macOS + Xcode only
+npm run ios              # builds, syncs and opens Xcode
+```
+
+App ID: `in.dudhsetu.app` (change it in `capacitor.config.json` before publishing to the stores).
+Icons and splash source images are in `assets/` (`npx @capacitor/assets generate`).
+
 ## Run locally
 
 ```bash
