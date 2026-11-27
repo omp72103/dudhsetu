@@ -9,6 +9,7 @@ import { createHeroScene } from './heroScene.js';
 import { createJourneyScene } from './journeyScene.js';
 import { Logo } from '../logo.jsx';
 import PhoneTour from './PhoneTour.jsx';
+import { LiveOps, Compare, FAQ, Footer } from './Sections2.jsx';
 import './landing.css';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -61,7 +62,7 @@ function Nav({ en, setLang, theme, toggleTheme, onOpenApp }) {
   const [solid, setSolid] = useState(false); const [hide, setHide] = useState(false);
   const { scrollY } = useScroll();
   useMotionValueEvent(scrollY, 'change', (v) => { const prev = scrollY.getPrevious() || 0; setSolid(v > 40); setHide(v > 600 && v > prev + 2); if (v < prev - 2) setHide(false); });
-  const links = [['story', T(en, 'कथा', 'Story')], ['journey', T(en, 'कसे चालते', 'How it works')], ['features', T(en, 'सुविधा', 'Features')], ['mobile', T(en, 'मोबाईल', 'Mobile')]];
+  const links = [['story', T(en, 'कथा', 'Story')], ['journey', T(en, 'कसे चालते', 'How it works')], ['live', T(en, 'थेट', 'Live')], ['features', T(en, 'सुविधा', 'Features')], ['mobile', T(en, 'मोबाईल', 'Mobile')]];
   return (
     <motion.header className={'lp-nav' + (solid ? ' solid' : '')} initial={{ y: -80, opacity: 0 }} animate={{ y: hide ? -110 : 0, opacity: 1 }} transition={{ duration: 0.6, ease: EASE }}>
       <a className="lp-brand" href="#home" onClick={(e) => { e.preventDefault(); window.__lenis ? window.__lenis.scrollTo(0) : window.scrollTo({ top: 0, behavior: 'smooth' }); }}><Logo size={34} /><b>DudhSetu</b></a>
@@ -352,17 +353,16 @@ export default function Landing({ lang, setLang, theme, toggleTheme, onOpenApp }
       <Marquee en={en} />
       <Story en={en} />
       <Journey en={en} />
+      <LiveOps en={en} Eyebrow={Eyebrow} MaskLines={MaskLines} />
       <Features en={en} />
+      <Compare en={en} Eyebrow={Eyebrow} MaskLines={MaskLines} />
       <Preview en={en} />
       <Numbers en={en} />
       <PhoneTour en={en} onOpenApp={onOpenApp} MaskLines={MaskLines} Eyebrow={Eyebrow} Magnetic={Magnetic} />
       <Roles en={en} />
+      <FAQ en={en} Eyebrow={Eyebrow} MaskLines={MaskLines} />
       <Closing en={en} onOpenApp={onOpenApp} />
-      <footer className="lp-foot">
-        <div className="lp-brand"><Logo size={28} /><b>DudhSetu</b><span>दूधसेतू</span></div>
-        <p>{T(en, 'गाव ते संघ, एक सेतू · डेमोमधील सर्व संस्था व आकडे काल्पनिक आहेत.', 'Village to Sangh, one bridge · All societies and figures in the demo are invented.')}</p>
-        <p className="lp-foot-s"><MapPin size={14} /> {T(en, 'महाराष्ट्रातील दूध संघांसाठी', 'Made for milk unions in Maharashtra')} · © {new Date().getFullYear()} DudhSetu</p>
-      </footer>
+      <Footer en={en} onOpenApp={onOpenApp} scrollToId={scrollToId} />
     </div>
   );
 }

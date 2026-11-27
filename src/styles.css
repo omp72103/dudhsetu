@@ -399,3 +399,29 @@ button, .btn, .chip, .role, .qbtn, .nav-i, .tabs button { touch-action: manipula
   .tbl.stackable.nolabel td:first-child { flex: 1 1 100%; }
   .tbl-wrap:has(> .grid-tbl) { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
 }
+
+/* ---------- collapsible desktop sidebar ---------- */
+@media (min-width: 901px) {
+  .app { transition: grid-template-columns .38s cubic-bezier(.22,1,.36,1); }
+  .app.collapsed { grid-template-columns: 92px 1fr; }
+  .topbar .top-menu { display: inline-flex; }
+  .nav-l { transition: opacity .2s; white-space: nowrap; }
+  .app.collapsed .nav-l, .app.collapsed .brand > div { opacity: 0; width: 0; overflow: hidden; pointer-events: none; position: absolute; }
+  .app.collapsed .side-head { justify-content: center; padding: 18px 8px 12px; }
+  .app.collapsed .side-scroll { padding: 8px 10px 12px; overflow-x: hidden; }
+  .app.collapsed .side-group { padding: 10px 0 4px; } .app.collapsed .side-group::after { content: ""; display: block; height: 1px; margin: 0 14px; background: var(--line2); }
+  .app.collapsed .nav-i { justify-content: center; padding: 8px 0; gap: 0; }
+  .app.collapsed .nav-i .ic { width: 42px; height: 42px; border-radius: 13px; }
+  .app.collapsed .side-foot { justify-content: center; padding: 10px 8px 14px; }
+  .app.collapsed .side-toggle { justify-content: center; padding: 10px 0; }
+}
+.side-foot { flex-direction: column; align-items: stretch; }
+.side-toggle { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--glass-b); color: var(--ink); font-weight: 700; font-size: .86rem; cursor: pointer; transition: background .2s, border-color .2s; }
+.side-toggle:hover { background: var(--grad-soft); border-color: var(--brand); }
+.side-toggle kbd { margin-left: auto; font: 700 .68rem var(--font); color: var(--ink2); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 5px; }
+.side-ver { display: flex; justify-content: space-between; gap: 8px; }
+.side-tip { position: fixed; z-index: 80; transform: translateY(-50%); padding: 7px 12px; border-radius: 10px; background: #0c2229; color: #fff; font-weight: 700; font-size: .86rem; white-space: nowrap; box-shadow: 0 10px 24px rgba(0,0,0,.2); pointer-events: none; }
+.side-tip::before { content: ""; position: absolute; left: -5px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 0; border-right-color: #0c2229; }
+@media (max-width: 900px) { .side-toggle { display: none; } }
+
+@media (min-width: 901px) { .dd-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .dd-tile { aspect-ratio: auto; min-height: 128px; } }

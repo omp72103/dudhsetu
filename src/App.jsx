@@ -2,7 +2,7 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   LayoutDashboard, Milk, Truck, Building2, TrendingUp, ReceiptText, Scissors, Wheat, Landmark, FileBarChart,
-  Megaphone, Settings as SettingsIcon, Menu, Moon, Sun, LogOut, Calculator, Home, ArrowLeft, ArrowRight, X, BookOpen, Plus, User, Users, LayoutGrid, Languages,
+  Megaphone, Settings as SettingsIcon, Menu, Moon, Sun, LogOut, Calculator, Home, ArrowLeft, ArrowRight, X, BookOpen, Plus, User, Users, LayoutGrid, Languages, PanelLeftClose, PanelLeftOpen,
 } from 'lucide-react';
 import { useStore } from './store.js';
 import { Logo } from './logo.jsx';
@@ -168,6 +168,13 @@ function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggle
   const PageIcon = nav ? PAGES[nav.cur].Icon : BookOpen;
   const pick = (k) => { if (nav.menu) { nav.setMenu(false); setTimeout(() => nav.go(k), 60); } else nav.go(k); };
   const [profile, setProfile] = useState(false);
+  // Desktop sidebar can collapse to an icon rail; the choice is remembered. Ctrl/⌘ + B toggles it.
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem('ds_side') === '1'; } catch { return false; } });
+  const [tip, setTip] = useState(null);
+  const toggleSide = () => setCollapsed((c) => { try { localStorage.setItem('ds_side', c ? '0' : '1'); } catch { /* ignore */ } setTip(null); return !c; });
+  useEffect(() => { const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleSide(); } }; window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, []);
+  const isDesk = () => matchMedia('(min-width: 901px)').matches;
+  const showTip = (e, label) => { if (!collapsed || !isDesk()) return; const r = e.currentTarget.getBoundingClientRect(); setTip({ label, y: r.top + r.height / 2, x: r.right + 12 }); };
   const fab = nav && (nav.allowed.includes('receipt') ? 'receipt' : nav.allowed.includes('billing') ? 'billing' : null);
   const fabLabel = fab === 'receipt' ? (en ? 'New milk entry' : 'नवीन दूध नोंद') : (en ? 'Society bills' : 'संस्था बिले');
   const plus = () => {
@@ -176,7 +183,7 @@ function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggle
     if (nav.cur === 'receipt') window.dispatchEvent(new Event('ds:new-entry')); else nav.go('receipt');
   };
   return (
-    <div className={'app' + (nav ? '' : ' no-nav')}>
+    <div className={'app' + (nav ? '' : ' no-nav') + (nav && collapsed ? ' collapsed' : '')}>
       {nav && nav.menu && <div className="side-scrim" onClick={() => nav.setMenu(false)} />}
       {nav && (
         <nav className={'side no-print' + (nav.menu ? ' open' : '')} aria-label="Main menu">
@@ -191,13 +198,13 @@ function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggle
                 if (!items.length) return null;
                 return (
                   <div key={g}>
-                    <div className="side-group">{en ? GROUPS[g][1] : GROUPS[g][0]}</div>
+                    <div className="side-group"><span className="nav-l">{en ? GROUPS[g][1] : GROUPS[g][0]}</span></div>
                     {items.map((k) => {
                       const I = PAGES[k].Icon;
                       return (
-                        <button key={k} className={'nav-i' + (nav.cur === k ? ' on' : '')} onClick={() => pick(k)}>
+                        <button key={k} className={'nav-i' + (nav.cur === k ? ' on' : '')} onClick={() => pick(k)} onMouseEnter={(e) => showTip(e, t(k))} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, t(k))} onBlur={() => setTip(null)} aria-label={t(k)}>
                           {nav.cur === k && <motion.span layoutId="side-pill" className="pill" transition={{ type: 'spring', stiffness: 420, damping: 36 }} />}
-                          <span className="ic"><I /></span><span>{t(k)}</span>
+                          <span className="ic"><I /></span><span className="nav-l">{t(k)}</span>
                         </button>
                       );
                     })}
@@ -205,13 +212,19 @@ function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggle
                 );
               })}
             </div>
-            <div className="side-foot"><span>DudhSetu v2.0</span><span>{t('appTag')}</span></div>
+            <div className="side-foot">
+              <button className="side-toggle" onClick={toggleSide} onMouseEnter={(e) => showTip(e, en ? 'Expand menu' : 'मेनू मोठा करा')} onMouseLeave={() => setTip(null)} aria-label={collapsed ? (en ? 'Expand menu' : 'मेनू मोठा करा') : (en ? 'Collapse menu' : 'मेनू लहान करा')} aria-expanded={!collapsed}>
+                {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}<span className="nav-l">{en ? 'Collapse menu' : 'मेनू लहान करा'}</span><kbd className="nav-l">Ctrl B</kbd>
+              </button>
+              <div className="side-ver nav-l"><span>DudhSetu v2.0</span><span>{t('appTag')}</span></div>
+            </div>
           </div>
         </nav>
       )}
+      <AnimatePresence>{tip && <motion.div className="side-tip" style={{ top: tip.y, left: tip.x }} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{tip.label}</motion.div>}</AnimatePresence>
       <header className="topbar no-print">
         <div className="row gap" style={{ minWidth: 0 }}>
-          {nav && <button className="btn ghost icon-btn menu-btn" onClick={() => nav.setMenu(!nav.menu)} aria-label="menu"><Menu /></button>}
+          {nav && <button className="btn ghost icon-btn menu-btn top-menu" onClick={() => (isDesk() ? toggleSide() : nav.setMenu(!nav.menu))} aria-label="menu" title={en ? 'Menu (Ctrl+B)' : 'मेनू (Ctrl+B)'}><Menu /></button>}
           {!nav && <Logo size={34} />}
           <div className="topbar-title"><PageIcon size={20} color="var(--brand)" style={{ alignSelf: 'center', flex: 'none' }} /><b>{pageTitle}</b><span>· {en ? data.settings.sangh_name : data.settings.sangh_name_mr}</span></div>
         </div>
