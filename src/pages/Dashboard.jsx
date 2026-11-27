@@ -2,10 +2,19 @@ import React, { useMemo } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { Card, Stat, Bars, Badge, Empty, CountUp } from '../ui.jsx';
 import { motion } from 'framer-motion';
-import { Milk, ReceiptText, Wheat, FileBarChart, Droplets, Droplet, Clock, CheckCircle2, BarChart3, ArrowRight, Trophy, TrendingDown, Truck, Wallet } from 'lucide-react';
+import { Milk, ReceiptText, Wheat, FileBarChart, Droplets, Droplet, Clock, CheckCircle2, BarChart3, ArrowRight, Trophy, TrendingDown, Truck, Wallet, Building2, TrendingUp, Scissors, Landmark, Megaphone, Settings as SettingsIcon, FlaskConical, ChevronRight, CalendarDays, Sunrise, Sunset } from 'lucide-react';
+import { Logo } from '../logo.jsx';
 import { today, addDays, ltr, inr, round2, currentShift, feedOutstanding, loanOutstanding } from '../store.js';
 
-export default function Dashboard({ data, go }) {
+// Home tiles in the Dudh Dairy order and pastel colours, mapped to the sangh modules
+const TILES = [
+  ['receipt', Milk, '#e0f2fe', '#0284c7'], ['societies', Building2, '#fce7f3', '#db2777'], ['rates', TrendingUp, '#fef9c3', '#ca8a04'],
+  ['routes', Truck, '#f3e8ff', '#9333ea'], ['billing', ReceiptText, '#e0f2fe', '#0284c7'], ['deductions', Scissors, '#dcfce7', '#16a34a'],
+  ['feed', Wheat, '#fef3c7', '#d97706'], ['loans', Landmark, '#fef9c3', '#ca8a04'], ['reports', FileBarChart, '#fee2e2', '#dc2626'],
+  ['notices', Megaphone, '#fce7f3', '#db2777'], ['settings', SettingsIcon, '#f1f5f9', '#475569'],
+];
+
+export default function Dashboard({ data, go, user, allowed = [] }) {
   const t = useT();
   const lang = React.useContext(LangCtx);
   const en = lang === 'en';
@@ -53,23 +62,44 @@ export default function Dashboard({ data, go }) {
   const L = (v) => ltr(v) + ' L';
   return (
     <div className="page">
-      <motion.section className="hello" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}>
-        <svg className="waves" viewBox="0 0 340 160" aria-hidden="true"><path d="M0 120 C60 90 110 140 170 112 S280 80 340 104 V160 H0Z" fill="#fff" /><path d="M0 140 C70 116 120 156 190 132 S290 108 340 126 V160 H0Z" fill="#fff" opacity=".6" /><circle cx="270" cy="46" r="26" fill="#fde68a" /></svg>
-        <h2>{greet} 👋</h2>
-        <p>{new Date().toLocaleDateString(en ? 'en-IN' : 'mr-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {en ? data.settings.sangh_name : data.settings.sangh_name_mr}</p>
-        <div className="chip-row">
-          <span>🥛 {L(m.todayL)} {en ? 'today' : 'आज'}</span>
-          <span>✅ {m.reported}/{m.total} {t('reported')}</span>
-          <span>🧪 {t('cow')} {m.fatC || '–'}/{m.snfC || '–'}</span>
+      <section className="dd-home">
+        <motion.div className="dd-banner" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .5 }}>
+          <svg className="dd-scene" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+            <circle cx="318" cy="62" r="26" fill="rgba(253,230,138,.55)" />
+            <path d="M0 140 C 60 110, 120 126, 190 116 S 320 96, 400 116 L400 200 L0 200Z" fill="rgba(255,255,255,.09)" />
+            <path d="M0 160 C 80 140, 160 156, 240 144 S 350 134, 400 142 L400 200 L0 200Z" fill="rgba(255,255,255,.13)" />
+          </svg>
+          <div className="dd-banner-top">
+            <span><CalendarDays size={14} />{new Date().toLocaleDateString(en ? 'en-IN' : 'mr-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+            <span>{m.shift === 'morning' ? <Sunrise size={14} /> : <Sunset size={14} />}{t(m.shift)}</span>
+          </div>
+          <div className="dd-id">
+            <div className="dd-logo"><Logo size={40} /></div>
+            <div><small>{greet}</small><h2>{en ? data.settings.sangh_name : data.settings.sangh_name_mr}</h2><small>{[user?.name, t(user?.role || 'admin')].filter((x, i, arr) => x && arr.indexOf(x) === i).join(' · ')}</small></div>
+          </div>
+        </motion.div>
+        <div className="dd-card">
+          <div className="dd-today">
+            <div><small>{t('todayMilk')}</small><b>{L(m.todayL)}</b></div>
+            <div><small>{t('reported')}</small><b>{m.reported}/{m.total}</b></div>
+            <div><small>{t('cow')} {t('fat')}</small><b>{m.fatC || '–'}</b></div>
+          </div>
+          <div className="dd-grid">
+            {TILES.filter(([k]) => allowed.includes(k)).map(([k, I, bg, fg], i) => (
+              <motion.button key={k} className="dd-tile" onClick={() => go(k)} initial={{ opacity: 0, y: 14, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: .04 * i + .05, duration: .4, ease: [0.22, 1, 0.36, 1] }} whileTap={{ scale: .95 }}>
+                <span style={{ background: bg, color: fg }}><I /></span><em>{t(k)}</em>
+              </motion.button>
+            ))}
+          </div>
+          {allowed.includes('receipt') && (
+            <button className="dd-alert" onClick={() => go('receipt')}>
+              <span><FlaskConical size={20} /></span>
+              <div><b>{en ? 'Quality & pending' : 'गुणवत्ता व बाकी संस्था'}</b><small>{m.rejToday.length} {en ? 'cans rejected (7 days)' : 'कॅन नाकारले (7 दिवस)'} · {m.pending.length} {t('pending')}</small></div>
+              <ChevronRight size={20} />
+            </button>
+          )}
         </div>
-      </motion.section>
-      <div className="quick">
-        {[['receipt', Milk, en ? 'Enter shift milk' : 'पाळीचे दूध नोंदवा'], ['billing', ReceiptText, en ? '10-day society bills' : '10 दिवसांची बिले'], ['feed', Wheat, en ? 'Stock & sales' : 'साठा व विक्री'], ['reports', FileBarChart, en ? 'Sheets & exports' : 'पत्रके व एक्सपोर्ट']].map(([k, I, sub], i) => (
-          <motion.button key={k} className="qbtn" onClick={() => go(k)} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 * i + .1, duration: .45 }}>
-            <span className="qi"><I /></span><span>{t(k)}</span><small>{sub}</small>
-          </motion.button>
-        ))}
-      </div>
+      </section>
       <div className="stats">
         <Stat icon={Droplets} label={t('todayMilk')} value={<><CountUp to={m.todayL} format={(v) => ltr(v)} /> L</>} sub={`${t('morning')} ${ltr(m.mL)} · ${t('evening')} ${ltr(m.eL)}`} tone="teal" />
         <Stat icon={Milk} label={t('cow')} value={<><CountUp to={m.cowL} format={(v) => ltr(v)} /> L</>} sub={`${t('fat')} ${m.fatC || '–'} · ${t('snf')} ${m.snfC || '–'}`} />

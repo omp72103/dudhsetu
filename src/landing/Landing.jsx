@@ -77,22 +77,32 @@ function Nav({ en, setLang, theme, toggleTheme, onOpenApp }) {
 
 function Hero({ en, onOpenApp }) {
   const ref = useRef(null); const canvas = useRef(null); const scene = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const textY = useTransform(scrollYProgress, [0, 1], [0, -140]);
-  const fade = useTransform(scrollYProgress, [0, 0.7], [1, 0]);
-  const sceneY = useTransform(scrollYProgress, [0, 1], [0, 120]);
-  const radius = useTransform(scrollYProgress, [0, 1], [0, 48]);
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
+  // Pinned for the length of the pour: progress 0 → 1 drives the 3D scene and the overlays
+  const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start start', 'end end'] });
+  const textX = useTransform(p, [0, 0.16], [0, -80]);
+  const textO = useTransform(p, [0, 0.13], [1, 0]);
+  const chipsO = useTransform(p, [0.02, 0.1], [1, 0]);
+  const radius = useTransform(p, [0.86, 1], [0, 44]);
+  const scale = useTransform(p, [0.86, 1], [1, 0.95]);
+  const bar = useSpring(useTransform(p, [0.12, 0.9], [0, 1]), { stiffness: 140, damping: 30 });
+  const pourO = useTransform(p, [0.12, 0.16, 0.9, 0.95], [0, 1, 1, 0]);
   useEffect(() => { scene.current = createHeroScene(canvas.current); return () => scene.current.dispose(); }, []);
-  useMotionValueEvent(scrollYProgress, 'change', (v) => scene.current && scene.current.setScroll(v));
+  useMotionValueEvent(p, 'change', (v) => scene.current && scene.current.setScroll(v));
   const lines = en ? ['Every litre,', 'from village to sangh,'] : ['गाव ते संघ,', 'प्रत्येक लिटरचा'];
   const hl = en ? 'accounted for.' : 'अचूक हिशोब.';
+  const caps = [
+    [0.15, 0.34, Milk, T(en, 'स्वीकृती', 'Receipt'), T(en, '215.5 लिटर · गाय', '215.5 litres · cow'), T(en, 'संस्था 110 · सकाळ पाळी', 'Society 110 · morning shift')],
+    [0.34, 0.56, Droplets, T(en, 'गुणवत्ता', 'Quality'), 'FAT 4.1 · SNF 8.6', T(en, 'मिल्को टेस्टरवरून थेट', 'Straight from the analyzer')],
+    [0.56, 0.76, ReceiptText, T(en, 'दर व रक्कम', 'Rate & amount'), '₹40.10 / L  ·  ₹8,641.55', T(en, 'दर पत्रकानुसार आपोआप', 'Calculated from the rate chart')],
+    [0.76, 0.93, CheckCircle2, T(en, 'जतन', 'Saved'), T(en, 'स्लिप WhatsApp वर पाठवली', 'Slip sent on WhatsApp'), T(en, 'इंटरनेट नसले तरी नोंद सुरक्षित', 'Kept safe even offline')],
+  ];
   return (
     <section ref={ref} className="lp-hero-wrap" id="home">
       <motion.div className="lp-hero" style={{ scale, borderBottomLeftRadius: radius, borderBottomRightRadius: radius }}>
         <div className="lp-hero-bg"><i /><i /><i /><div className="lp-noise" /></div>
+        <motion.canvas ref={canvas} className="lp-hero-canvas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4, delay: 0.1 }} aria-label={T(en, 'बाटलीतून ग्लासात ओतले जाणारे दूध', 'Milk pouring from a bottle into a glass')} />
         <div className="lp-hero-in">
-          <motion.div className="lp-hero-text" style={{ y: textY, opacity: fade }}>
+          <motion.div className="lp-hero-text" style={{ x: textX, opacity: textO }}>
             <motion.span className="lp-pill" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.8, ease: EASE }}><span className="lp-ping" />{T(en, 'दूध संघांसाठी डिजिटल प्रणाली', 'Digital system for milk unions')}</motion.span>
             <h1><MaskLines lines={lines} delay={0.2} /><span className="lp-mask"><span className="lp-mask-line"><motion.span className="hl" initial={{ y: '110%' }} animate={{ y: '0%' }} transition={{ duration: 1.1, delay: 0.42, ease: EASE }}>{hl}</motion.span></span></span></h1>
             <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.9, ease: EASE }}>
@@ -109,16 +119,28 @@ function Hero({ en, onOpenApp }) {
               ))}
             </motion.ul>
           </motion.div>
-          <motion.div className="lp-hero-3d" style={{ y: sceneY }} initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.6, delay: 0.2, ease: EASE }}>
-            <canvas ref={canvas} aria-label={T(en, 'दुधाची बाटली, कॅन व ग्लास', 'Milk bottle, can and glass')} />
+          <motion.div className="lp-hero-3d" style={{ opacity: chipsO }}>
             <motion.div className="lp-float f1" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3, duration: 0.8, ease: EASE }}><span><Droplets size={16} /></span><div><small>{T(en, 'फॅट 4.1 · एस.एन.एफ 8.6', 'FAT 4.1 · SNF 8.6')}</small><b>₹40.10 / L</b></div></motion.div>
             <motion.div className="lp-float f2" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.5, duration: 0.8, ease: EASE }}><span><ReceiptText size={16} /></span><div><small>{T(en, 'बिले तयार', 'Bills ready')}</small><b>{T(en, '12 संस्था', '12 societies')}</b></div></motion.div>
-            <motion.div className="lp-float f3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.7, duration: 0.8, ease: EASE }}><span><CheckCircle2 size={16} /></span><div><small>{T(en, 'इंटरनेट नाही?', 'No signal?')}</small><b>{T(en, 'नोंदी जतन', 'Entries saved')}</b></div></motion.div>
           </motion.div>
         </div>
-        <motion.button className="lp-scroll-hint" onClick={() => scrollToId('story')} animate={{ y: [0, 6, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }} aria-label="scroll"><span>{T(en, 'खाली स्क्रोल करा', 'Scroll')}</span><ChevronDown size={16} /></motion.button>
+        <motion.div className="lp-pour" style={{ opacity: pourO }}>
+          {caps.map(([a, b, I, k, v, s], i) => <PourCap key={i} p={p} a={a} b={b} I={I} k={k} v={v} s={s} n={i} />)}
+          <div className="lp-pour-bar"><motion.i style={{ scaleX: bar }} /></div>
+        </motion.div>
+        <motion.button className="lp-scroll-hint" style={{ opacity: chipsO }} onClick={() => scrollToId('story')} animate={{ y: [0, 6, 0] }} transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }} aria-label="scroll"><span>{T(en, 'स्क्रोल करा – दूध ओता', 'Scroll to pour')}</span><ChevronDown size={16} /></motion.button>
       </motion.div>
     </section>
+  );
+}
+function PourCap({ p, a, b, I, k, v, s, n }) {
+  const o = useTransform(p, [a, a + 0.04, b - 0.04, b], [0, 1, 1, 0]);
+  const y = useTransform(p, [a, a + 0.05, b - 0.04, b], [26, 0, 0, -18]);
+  return (
+    <motion.div className="lp-pour-cap" style={{ opacity: o, y }}>
+      <span className="lp-pour-ic"><I size={18} /></span>
+      <div><small>{String(n + 1).padStart(2, '0')} · {k}</small><b>{v}</b><em>{s}</em></div>
+    </motion.div>
   );
 }
 

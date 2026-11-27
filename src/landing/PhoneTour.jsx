@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform, useMotionValueEvent, useSpring } from 'framer-motion';
 import {
   Milk, Building2, TrendingUp, Truck, ReceiptText, MinusCircle, Wheat, Landmark, FileBarChart, Bell, BookOpen, Settings,
-  Home, Users, User, ChevronLeft, Download, WifiOff, Undo2, Share2, ShieldCheck, FlaskConical, CalendarDays, Languages, CheckCircle2,
+  Home, Users, User, ChevronLeft, Plus, Download, WifiOff, Undo2, Share2, ShieldCheck, FlaskConical, CalendarDays, Languages, CheckCircle2,
 } from 'lucide-react';
 import { Logo } from '../logo.jsx';
 
@@ -305,7 +305,8 @@ export default function PhoneTour({ en, onOpenApp, MaskLines, Eyebrow, Magnetic 
                     </AnimatePresence>
                   </div>
                   <div className="pt-nav">
-                    {[[Home, en ? 'Home' : 'मुख्य', S.key === 'home'], [TrendingUp, en ? 'Reports' : 'अहवाल', S.key === 'reports'], [Users, en ? 'Societies' : 'संस्था', S.key === 'passbook'], [User, en ? 'Profile' : 'प्रोफाइल', false]].map(([I, l, on]) => <span key={l} className={on ? 'on' : ''}><I size={16} />{l}</span>)}
+                    {[[Home, en ? 'Home' : 'मुख्य', S.key === 'home'], [TrendingUp, en ? 'Reports' : 'अहवाल', S.key === 'reports'], null, [Users, en ? 'Societies' : 'संस्था', S.key === 'passbook'], [User, en ? 'Profile' : 'प्रोफाइल', false]].map((x, i) => x ? <span key={i} className={x[2] ? 'on' : ''}>{React.createElement(x[0], { size: 16 })}{x[1]}</span> : <i key={i} />)}
+                    <motion.b className={'pt-fab' + (step === 0 && hi === 0 ? ' tap' : '')} animate={step === 1 ? { scale: [1, 0.86, 1.08, 1] } : { scale: 1 }} transition={{ duration: 0.5 }}><Plus size={20} strokeWidth={3} /></motion.b>
                   </div>
                 </div>
               </motion.div>

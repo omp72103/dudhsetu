@@ -2,12 +2,12 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   LayoutDashboard, Milk, Truck, Building2, TrendingUp, ReceiptText, Scissors, Wheat, Landmark, FileBarChart,
-  Megaphone, Settings as SettingsIcon, Menu, Moon, Sun, LogOut, Calculator, Home, ArrowLeft, ArrowRight, X, BookOpen,
+  Megaphone, Settings as SettingsIcon, Menu, Moon, Sun, LogOut, Calculator, Home, ArrowLeft, ArrowRight, X, BookOpen, Plus, User, Users, LayoutGrid, Languages,
 } from 'lucide-react';
 import { useStore } from './store.js';
 import { Logo } from './logo.jsx';
 import { LangCtx, useT } from './i18n.js';
-import { Toaster, Seg, ConfirmHost } from './ui.jsx';
+import { Toaster, Seg, ConfirmHost, Modal } from './ui.jsx';
 import { InstallPrompt, NetStatus, useBackClose, useNativeBackButton, isStandalone } from './mobile.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Receipt from './pages/Receipt.jsx';
@@ -42,7 +42,6 @@ const PAGES = {
   settings: { Icon: SettingsIcon, C: Settings, roles: ['admin'], g: 'more' },
 };
 const GROUPS = { daily: ['दैनंदिन', 'Daily work'], money: ['पैसा', 'Money'], masters: ['मास्टर', 'Masters'], more: ['इतर', 'More'] };
-const MOBILE_TABS = ['dashboard', 'receipt', 'billing', 'reports'];
 const ROLE_ICONS = { admin: Building2, supervisor: Truck, accountant: Calculator, secretary: Home };
 
 function Ambient() { return <div className="ambient" aria-hidden="true"><i /><i /><i /></div>; }
@@ -154,7 +153,7 @@ export default function App() {
     <Shell {...shellProps} nav={{ allowed, cur, go, menu, setMenu }}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={cur} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .25, ease: [0.22, 1, 0.36, 1] }}>
-          <P data={data} update={update} user={user} go={go} />
+          <P data={data} update={update} user={user} go={go} allowed={allowed} />
         </motion.div>
       </AnimatePresence>
     </Shell>,
@@ -168,6 +167,14 @@ function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggle
   const pageTitle = nav ? t(nav.cur) : (en ? title[1] : title[0]);
   const PageIcon = nav ? PAGES[nav.cur].Icon : BookOpen;
   const pick = (k) => { if (nav.menu) { nav.setMenu(false); setTimeout(() => nav.go(k), 60); } else nav.go(k); };
+  const [profile, setProfile] = useState(false);
+  const fab = nav && (nav.allowed.includes('receipt') ? 'receipt' : nav.allowed.includes('billing') ? 'billing' : null);
+  const fabLabel = fab === 'receipt' ? (en ? 'New milk entry' : 'नवीन दूध नोंद') : (en ? 'Society bills' : 'संस्था बिले');
+  const plus = () => {
+    if (fab !== 'receipt') return nav.go(fab);
+    window.__dsNewEntry = true; // Receipt opens a blank entry (also when it mounts after navigation)
+    if (nav.cur === 'receipt') window.dispatchEvent(new Event('ds:new-entry')); else nav.go('receipt');
+  };
   return (
     <div className={'app' + (nav ? '' : ' no-nav')}>
       {nav && nav.menu && <div className="side-scrim" onClick={() => nav.setMenu(false)} />}
@@ -216,19 +223,39 @@ function Shell({ children, lang, setLang, user, logout, data, nav, theme, toggle
         </div>
       </header>
       <main className="main"><NetStatus />{children}</main>
-      {nav && (
-        <nav className="tabs no-print" aria-label="Quick navigation">
-          {MOBILE_TABS.filter((k) => nav.allowed.includes(k)).map((k) => {
-            const I = PAGES[k].Icon;
-            return (
-              <button key={k} className={nav.cur === k ? 'on' : ''} onClick={() => nav.go(k)}>
-                {nav.cur === k && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
-                <I /><span>{t(k)}</span>
-              </button>
-            );
-          })}
-          <button onClick={() => nav.setMenu(true)}><Menu /><span>{en ? 'More' : 'अधिक'}</span></button>
-        </nav>
+      {nav && (() => {
+        // Same bottom bar as the Dudh Dairy app: Home · Reports · [ + ] · Societies · Profile,
+        // with the raised green "+" opening a fresh milk entry.
+        const tab = (k, I, label) => nav.allowed.includes(k) && (
+          <button key={k} className={nav.cur === k ? 'on' : ''} onClick={() => nav.go(k)}>
+            {nav.cur === k && <motion.span layoutId="tab-pill" className="tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            <I /><span>{label}</span>
+          </button>
+        );
+        return (
+          <>
+            <nav className="tabs no-print" aria-label="Quick navigation">
+              {tab('dashboard', Home, en ? 'Home' : 'मुख्य')}
+              {tab('reports', TrendingUp, en ? 'Reports' : 'अहवाल')}
+              <span className="tab-gap" aria-hidden="true" />
+              {tab('societies', Users, en ? 'Societies' : 'संस्था')}
+              <button className={profile ? 'on' : ''} onClick={() => setProfile(true)}><User /><span>{en ? 'Profile' : 'प्रोफाइल'}</span></button>
+              {fab && <motion.button className="fab" onClick={plus} whileTap={{ scale: 0.92 }} aria-label={fabLabel} title={fabLabel}><Plus strokeWidth={3} /></motion.button>}
+            </nav>
+            {fab && <motion.button className="fab-desk no-print" onClick={plus} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.3, type: 'spring', stiffness: 260, damping: 18 }} whileHover={{ y: -3 }} whileTap={{ scale: 0.95 }} aria-label={fabLabel}><Plus strokeWidth={3} /><span>{fabLabel}</span></motion.button>}
+          </>
+        );
+      })()}
+      {profile && (
+        <Modal title={en ? 'Profile' : 'प्रोफाइल'} onClose={() => setProfile(false)}>
+          <div className="profile">
+            <div className="profile-head"><i>{initials || 'DS'}</i><div><b>{user.name}</b><span>{t(user.role)}</span><small>{en ? data.settings.sangh_name : data.settings.sangh_name_mr}</small></div></div>
+            <div className="profile-row"><span><Languages size={18} />{en ? 'Language' : 'भाषा'}</span><Seg value={lang} onChange={setLang} options={[{ value: 'mr', label: 'मराठी' }, { value: 'en', label: 'English' }]} /></div>
+            <div className="profile-row"><span>{theme === 'dark' ? <Moon size={18} /> : <Sun size={18} />}{en ? 'Theme' : 'थीम'}</span><Seg value={theme} onChange={(v) => v !== theme && toggleTheme()} options={[{ value: 'light', label: en ? 'Light' : 'उजेड' }, { value: 'dark', label: en ? 'Dark' : 'गडद' }]} /></div>
+            {nav && <button className="btn block" onClick={() => { setProfile(false); setTimeout(() => nav.setMenu(true), 80); }}><LayoutGrid size={18} />{en ? 'All modules' : 'सर्व मॉड्युल'}</button>}
+            <button className="btn block danger" onClick={() => { setProfile(false); logout(); }}><LogOut size={18} />{t('logout')}</button>
+          </div>
+        </Modal>
       )}
     </div>
   );

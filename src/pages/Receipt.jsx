@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { Pencil, Trash2, MessageCircle, Check, Ban, Scale, FlaskConical } from 'lucide-react';
 import { Card, Field, Num, Seg, SocietyPicker, Badge, Modal, toast, Empty, ask } from '../ui.jsx';
@@ -19,6 +19,18 @@ export default function Receipt({ data, update, user }) {
   const [editing, setEditing] = useState(null);
   const [serial, setSerial] = useState(null);
   const qtyRef = useRef();
+  // "+" button (bottom bar / desktop) → a fresh entry for the current shift, cursor in the society box
+  useEffect(() => {
+    const fresh = () => {
+      window.__dsNewEntry = false;
+      setEditing(null); setF(blank); setSid(''); setDate(today()); setShift(currentShift()); setRejectOpen(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => document.querySelector('.picker input')?.focus(), 180);
+    };
+    if (window.__dsNewEntry) fresh();
+    window.addEventListener('ds:new-entry', fresh);
+    return () => window.removeEventListener('ds:new-entry', fresh);
+  }, []);
   const s = data.settings;
 
   const soc = data.societies.find((x) => x.id === sid);
