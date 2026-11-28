@@ -9,7 +9,7 @@ import { createHeroScene } from './heroScene.js';
 import { createJourneyScene } from './journeyScene.js';
 import { Logo } from '../logo.jsx';
 import PhoneTour from './PhoneTour.jsx';
-import { LiveOps, Compare, FAQ, Footer } from './Sections2.jsx';
+import { LiveOps, Compare, FAQ, Footer, Modes } from './Sections2.jsx';
 import './landing.css';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -104,11 +104,11 @@ function Hero({ en, onOpenApp }) {
         <motion.canvas ref={canvas} className="lp-hero-canvas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4, delay: 0.1 }} aria-label={T(en, 'बाटलीतून ग्लासात ओतले जाणारे दूध', 'Milk pouring from a bottle into a glass')} />
         <div className="lp-hero-in">
           <motion.div className="lp-hero-text" style={{ x: textX, opacity: textO }}>
-            <motion.span className="lp-pill" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.8, ease: EASE }}><span className="lp-ping" />{T(en, 'दूध संघांसाठी डिजिटल प्रणाली', 'Digital system for milk unions')}</motion.span>
+            <motion.span className="lp-pill" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.8, ease: EASE }}><span className="lp-ping" />{T(en, 'दूध संघ व गावच्या डेअरीसाठी', 'For milk unions and village dairies')}</motion.span>
             <h1><MaskLines lines={lines} delay={0.2} /><span className="lp-mask"><span className="lp-mask-line"><motion.span className="hl" initial={{ y: '110%' }} animate={{ y: '0%' }} transition={{ duration: 1.1, delay: 0.42, ease: EASE }}>{hl}</motion.span></span></span></h1>
             <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.9, ease: EASE }}>
-              {T(en, 'संस्थांकडून दूध स्वीकृती, फॅट–एस.एन.एफ दर, मार्ग तफावत, 10 दिवसांची बिले, पशुखाद्य व कर्ज कपात – एकाच प्रणालीत. मराठीत, कोणत्याही फोनवर, इंटरनेटशिवायही.',
-                'Milk receipt from societies, FAT–SNF rates, route gain/loss, 10-day bills, cattle-feed and loan recovery – in one system. In Marathi, on any phone, even offline.')}
+              {T(en, 'दूध संकलन, फॅट–एस.एन.एफ दर, संघाला व ग्राहकांना विक्री, 10 दिवसांची बिले, पशुखाद्य, कर्ज व कर्मचारी – संघ आणि गावची डेअरी, दोन्हींसाठी. मराठीत, कोणत्याही फोनवर, इंटरनेटशिवायही.',
+                'Milk collection, FAT–SNF rates, sales to the sangh and customers, 10-day bills, cattle feed, loans and staff – for the sangh and the village dairy alike. In Marathi, on any phone, even offline.')}
             </motion.p>
             <motion.div className="lp-cta" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95, duration: 0.9, ease: EASE }}>
               <Magnetic className="lp-btn primary" onClick={onOpenApp}>{T(en, 'लाईव्ह डेमो पहा', 'Try the live demo')} <ArrowRight size={18} /></Magnetic>
@@ -119,10 +119,6 @@ function Hero({ en, onOpenApp }) {
                 <motion.li key={l} variants={{ h: { opacity: 0, y: 10 }, s: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } } }}><I size={16} />{l}</motion.li>
               ))}
             </motion.ul>
-          </motion.div>
-          <motion.div className="lp-hero-3d" style={{ opacity: chipsO }}>
-            <motion.div className="lp-float f1" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.3, duration: 0.8, ease: EASE }}><span><Droplets size={16} /></span><div><small>{T(en, 'फॅट 4.1 · एस.एन.एफ 8.6', 'FAT 4.1 · SNF 8.6')}</small><b>₹40.10 / L</b></div></motion.div>
-            <motion.div className="lp-float f2" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.5, duration: 0.8, ease: EASE }}><span><ReceiptText size={16} /></span><div><small>{T(en, 'बिले तयार', 'Bills ready')}</small><b>{T(en, '12 संस्था', '12 societies')}</b></div></motion.div>
           </motion.div>
         </div>
         <motion.div className="lp-pour" style={{ opacity: pourO }}>
@@ -352,6 +348,7 @@ export default function Landing({ lang, setLang, theme, toggleTheme, onOpenApp }
       <Hero en={en} onOpenApp={onOpenApp} />
       <Marquee en={en} />
       <Story en={en} />
+      <Modes en={en} Eyebrow={Eyebrow} MaskLines={MaskLines} onOpenApp={onOpenApp} />
       <Journey en={en} />
       <LiveOps en={en} Eyebrow={Eyebrow} MaskLines={MaskLines} />
       <Features en={en} />

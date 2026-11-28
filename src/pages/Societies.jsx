@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
-import { Pencil } from 'lucide-react';
-import { Card, Field, Modal, Badge, toast } from '../ui.jsx';
-import { uid, audit, feedOutstanding, loanOutstanding, inr, ltr, addDays, today, round2 } from '../store.js';
+import { Pencil, Trash2 } from 'lucide-react';
+import { Card, Field, Modal, Badge, toast, ask } from '../ui.jsx';
+import { uid, audit, feedOutstanding, loanOutstanding, inr, ltr, addDays, today, round2, trashItem } from '../store.js';
 
 const empty = { code: '', name: '', village: '', route_id: '', secretary: '', phone: '', pin: '', reg_no: '', bank: '', account: '', ifsc: '', farmers: '', cow: true, buffalo: true, active: true };
 
@@ -47,13 +47,13 @@ export default function Societies({ data, update, user }) {
           <tbody>{list.map((s) => (
             <tr key={s.id} className={s.active === false ? 'rej' : ''}>
               <td><b>{s.code}</b></td>
-              <td>{s.name}<div className="muted small">{s.village} · {s.cow && '🐄'}{s.buffalo && '🐃'} · {s.farmers} {lang === 'en' ? 'farmers' : 'सभासद'}</div></td>
+              <td>{s.name}<div className="muted small">{s.village} · {[s.cow && t('cow'), s.buffalo && t('buffalo')].filter(Boolean).join(' + ')} · {s.farmers} {lang === 'en' ? 'farmers' : 'सभासद'}</div></td>
               <td className="hide-sm">{rname(s.route_id)}</td>
               <td className="hide-sm">{s.secretary}<div className="muted small">{s.phone}</div></td>
               <td className="r">{ltr(litres10(s.id))}</td>
               <td className="r hide-sm">{inr(feedOutstanding(data, s.id))}</td>
               <td className="r hide-sm">{inr(loanDue(s.id))}</td>
-              <td className="actions">{canEdit && <button className="btn tiny" onClick={() => setEdit({ ...s })}><Pencil /></button>}{s.active === false && <Badge tone="red">off</Badge>}</td>
+              <td className="actions">{canEdit && <button className="btn tiny" aria-label={t('edit')} onClick={() => setEdit({ ...s })}><Pencil /></button>}{canEdit && <button className="btn tiny" aria-label={t('del')} onClick={async () => { if (await ask(lang === 'en' ? `Delete ${s.code} ${s.name}? Their entries stay; you can restore from Deleted records.` : `${s.code} ${s.name} काढायचे? नोंदी राहतील; हटवलेल्या नोंदींमधून परत आणता येईल.`)) update((d) => trashItem(d, 'societies', s.id, user, `${s.code} ${s.name}`)); }}><Trash2 /></button>}{s.active === false && <Badge tone="red">off</Badge>}</td>
             </tr>))}</tbody>
         </table></div>
       </Card>
@@ -74,8 +74,8 @@ export default function Societies({ data, update, user }) {
             <Field label={lang === 'en' ? 'Account no.' : 'खाते क्र.'}><input value={edit.account} onChange={(e) => setEdit({ ...edit, account: e.target.value })} /></Field>
             <Field label="IFSC"><input value={edit.ifsc} onChange={(e) => setEdit({ ...edit, ifsc: e.target.value.toUpperCase() })} /></Field>
             <div className="field wide row gap wrap checks">
-              <label><input type="checkbox" checked={!!edit.cow} onChange={(e) => setEdit({ ...edit, cow: e.target.checked })} /> 🐄 {t('cow')}</label>
-              <label><input type="checkbox" checked={!!edit.buffalo} onChange={(e) => setEdit({ ...edit, buffalo: e.target.checked })} /> 🐃 {t('buffalo')}</label>
+              <label><input type="checkbox" checked={!!edit.cow} onChange={(e) => setEdit({ ...edit, cow: e.target.checked })} /> {t('cow')}</label>
+              <label><input type="checkbox" checked={!!edit.buffalo} onChange={(e) => setEdit({ ...edit, buffalo: e.target.checked })} /> {t('buffalo')}</label>
               <label><input type="checkbox" checked={edit.active !== false} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> {lang === 'en' ? 'Active' : 'सक्रिय'}</label>
             </div>
           </div>

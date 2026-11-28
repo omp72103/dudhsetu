@@ -2,16 +2,19 @@ import React, { useMemo } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { Card, Stat, Bars, Badge, Empty, CountUp } from '../ui.jsx';
 import { motion } from 'framer-motion';
-import { Milk, ReceiptText, Wheat, FileBarChart, Droplets, Droplet, Clock, CheckCircle2, BarChart3, ArrowRight, Trophy, TrendingDown, Truck, Wallet, Building2, TrendingUp, Scissors, Landmark, Megaphone, Settings as SettingsIcon, FlaskConical, ChevronRight, CalendarDays, Sunrise, Sunset } from 'lucide-react';
+import { Milk, ReceiptText, Wheat, FileBarChart, Droplets, Droplet, Clock, CheckCircle2, BarChart3, ArrowRight, Trophy, TrendingDown, Truck, Wallet, Building2, TrendingUp, Scissors, Landmark, Megaphone, Settings as SettingsIcon, FlaskConical, ChevronRight, CalendarDays, Sunrise, Sunset, ShoppingCart, Contact, UserCog, ShoppingBag, ListChecks, Factory, KeyRound, MessageSquare, Trash2 } from 'lucide-react';
 import { Logo } from '../logo.jsx';
 import { today, addDays, ltr, inr, round2, currentShift, feedOutstanding, loanOutstanding } from '../store.js';
 
 // Home tiles in the Dudh Dairy order and pastel colours, mapped to the sangh modules
 const TILES = [
-  ['receipt', Milk, '#e0f2fe', '#0284c7'], ['societies', Building2, '#fce7f3', '#db2777'], ['rates', TrendingUp, '#fef9c3', '#ca8a04'],
-  ['routes', Truck, '#f3e8ff', '#9333ea'], ['billing', ReceiptText, '#e0f2fe', '#0284c7'], ['deductions', Scissors, '#dcfce7', '#16a34a'],
-  ['feed', Wheat, '#fef3c7', '#d97706'], ['loans', Landmark, '#fef9c3', '#ca8a04'], ['reports', FileBarChart, '#fee2e2', '#dc2626'],
-  ['notices', Megaphone, '#fce7f3', '#db2777'], ['settings', SettingsIcon, '#f1f5f9', '#475569'],
+  ['receipt', Milk, '#e0f2fe', '#0284c7'], ['sales', ShoppingCart, '#dcfce7', '#16a34a'], ['rates', TrendingUp, '#fef9c3', '#ca8a04'],
+  ['societies', Building2, '#fce7f3', '#db2777'], ['customers', Contact, '#ffedd5', '#ea580c'], ['employees', UserCog, '#e0e7ff', '#4f46e5'],
+  ['feedSales', ShoppingBag, '#fef3c7', '#d97706'], ['feed', Wheat, '#fef3c7', '#b45309'], ['billing', ReceiptText, '#e0f2fe', '#0284c7'],
+  ['loans', Landmark, '#fef9c3', '#ca8a04'], ['deductions', Scissors, '#dcfce7', '#16a34a'], ['kapat', ListChecks, '#d1fae5', '#059669'],
+  ['routes', Truck, '#f3e8ff', '#9333ea'], ['sanghs', Factory, '#f3e8ff', '#7c3aed'], ['reports', FileBarChart, '#fee2e2', '#dc2626'],
+  ['fda', FlaskConical, '#ffe4e6', '#e11d48'], ['notices', Megaphone, '#fce7f3', '#db2777'], ['users', KeyRound, '#e0f2fe', '#0369a1'],
+  ['messages', MessageSquare, '#dcfce7', '#15803d'], ['trash', Trash2, '#f1f5f9', '#64748b'], ['settings', SettingsIcon, '#f1f5f9', '#475569'],
 ];
 
 export default function Dashboard({ data, go, user, allowed = [] }) {

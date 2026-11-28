@@ -45,7 +45,7 @@ export default function Rates({ data, update, user }) {
           <thead><tr><th>{lang === 'en' ? 'Chart' : 'पत्रक'}</th><th></th><th>{lang === 'en' ? 'From' : 'लागू'}</th><th className="r">{lang === 'en' ? 'Base' : 'मूळ'}</th><th className="r">₹/0.1 {t('fat')}</th><th className="r">₹/0.1 {t('snf')}</th><th></th><th></th></tr></thead>
           <tbody>{[...data.rateCharts].sort((a, b) => (a.effective_date < b.effective_date ? 1 : -1)).map((r) => (
             <tr key={r.id} className={view === r.id ? 'sel' : ''} onClick={() => setView(r.id)}>
-              <td><b>{r.name || '–'}</b></td><td>{r.animal === 'cow' ? '🐄' : '🐃'}</td><td>{r.effective_date}</td>
+              <td><b>{r.name || '–'}</b></td><td><span className={'animal-tag ' + r.animal}>{t(r.animal)}</span></td><td>{r.effective_date}</td>
               <td className="r">₹{r.base_rate} @ {r.base_fat}/{r.base_snf}</td><td className="r">{r.fat_step}</td><td className="r">{r.snf_step}</td>
               <td>{r.active ? <Badge tone="green">{lang === 'en' ? 'Active' : 'सक्रिय'}</Badge> : <Badge>{lang === 'en' ? 'Off' : 'बंद'}</Badge>}</td>
               <td className="actions"><button className="btn tiny" onClick={(e) => { e.stopPropagation(); setEdit({ ...r }); }}><Pencil /></button>
@@ -56,7 +56,7 @@ export default function Rates({ data, update, user }) {
       {chart && <Card title={`${chart.name} – ${lang === 'en' ? 'rate grid (₹/litre)' : 'दर तक्ता (₹/लिटर)'}`}>{grid(chart)}</Card>}
       {edit && (
         <Modal title={edit.id ? t('edit') : t('add')} onClose={() => setEdit(null)} footer={<><button className="btn" onClick={() => setEdit(null)}>{t('cancel')}</button><button className="btn primary" onClick={save}>{t('save')}</button></>}>
-          <Seg big options={[{ value: 'cow', label: '🐄 ' + t('cow'), cls: 'cow' }, { value: 'buffalo', label: '🐃 ' + t('buffalo'), cls: 'buf' }]} value={edit.animal}
+          <Seg big options={[{ value: 'cow', label: t('cow'), cls: 'cow' }, { value: 'buffalo', label: t('buffalo'), cls: 'buf' }]} value={edit.animal}
             onChange={(v) => setEdit({ ...edit, animal: v, ...(edit.id ? {} : v === 'cow' ? { base_fat: 3.5, base_snf: 8.5, base_rate: 38 } : { base_fat: 6.0, base_snf: 9.0, base_rate: 52 }) })} />
           <div className="form-grid">
             <Field label={lang === 'en' ? 'Chart name' : 'पत्रकाचे नाव'} wide><input value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>

@@ -27,9 +27,25 @@ const D = {
   saved: ['जतन झाले ✓', 'Saved ✓'], entries: ['नोंदी', 'Entries'],
 };
 
+// Dairy-society mode (Dudh Dairy model): same screens, farmer-member wording.
+const SOCIETY = {
+  receipt: ['दूध संकलन', 'Milk collection'], societies: ['सभासद', 'Members'], society: ['सभासद', 'Member'],
+  billing: ['सभासद बिल', 'Member bills'], pending: ['बाकी सभासद', 'Pending members'], top: ['सर्वाधिक दूध देणारे', 'Top members'],
+  admin: ['डेअरी प्रशासन', 'Dairy admin'], supervisor: ['संकलन कर्मचारी', 'Collection staff'], secretary: ['सभासद पासबुक', 'Member passbook'],
+  ledger: ['सभासद खतावणी', 'Member ledger'], appTag: ['गावची डेअरी – पूर्ण डिजिटल', 'Village dairy, fully digital'],
+};
+const EXTRA = {
+  sales: ['दूध विक्री', 'Milk sales'], customers: ['ग्राहक', 'Customers'], employees: ['कर्मचारी', 'Employees'], sanghs: ['संघ व संघ दर', 'Sangh & sangh rates'],
+  kapat: ['कपात नियम', 'Kapat rules'], feedSales: ['पशुखाद्य विक्री', 'Feed sales'], fda: ['FDA गुणवत्ता अहवाल', 'FDA quality report'],
+  users: ['वापरकर्ते व पासबुक', 'Users & passbook logins'], messages: ['संदेश इतिहास', 'Message history'], trash: ['हटवलेल्या नोंदी', 'Deleted records'],
+  modeSangh: ['दूध संघ', 'Milk union (sangh)'], modeSociety: ['दूध संस्था / डेअरी', 'Dairy society'],
+};
+Object.assign(D, EXTRA);
+export const ModeCtx = createContext('sangh');
 export const LangCtx = createContext('mr');
 export function useT() {
-  const lang = useContext(LangCtx);
+  const lang = useContext(LangCtx); const mode = useContext(ModeCtx);
   const i = lang === 'en' ? 1 : 0;
-  return (k) => (D[k] ? D[k][i] : k);
+  return (k) => (mode === 'society' && SOCIETY[k] ? SOCIETY[k][i] : D[k] ? D[k][i] : k);
 }
+export const useMode = () => useContext(ModeCtx);

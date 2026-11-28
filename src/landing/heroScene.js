@@ -42,7 +42,7 @@ export function createHeroScene(canvas, { compact = false } = {}) {
   const cupMilkMat = new THREE.MeshPhysicalMaterial({ ...milkProps, clippingPlanes: [cupPlane] });
   const steelMat = new THREE.MeshPhysicalMaterial({ color: 0xdfe6ea, metalness: 1, roughness: 0.16, clearcoat: 0.4, clearcoatRoughness: 0.1 });
   const brushedMat = new THREE.MeshStandardMaterial({ color: 0xc9d2d8, metalness: 1, roughness: 0.32 });
-  const podiumMat = new THREE.MeshPhysicalMaterial({ color: 0x0b3238, roughness: 0.22, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const podiumMat = new THREE.MeshPhysicalMaterial({ color: 0x0b3238, roughness: 0.3, metalness: 0.1, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.35 });
   const V2 = (a) => a.map(([x, y]) => new THREE.Vector2(x, y));
 
   // ---------- Podium ----------
@@ -111,6 +111,31 @@ export function createHeroScene(canvas, { compact = false } = {}) {
   const stream = new THREE.Mesh(stGeo, milkMat); stream.frustumCulled = false; stream.visible = false; world.add(stream);
   const headDrop = new THREE.Mesh(splashGeo, milkMat); headDrop.visible = false; world.add(headDrop);
 
+  // ---------- Condensation: cold milk → tiny water beads on the glass and bottle ----------
+  const dropMat = hq
+    ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 1, thickness: 0.03, ior: 1.33, clearcoat: 1 })
+    : new THREE.MeshPhysicalMaterial({ color: 0xf0fbff, roughness: 0.04, transparent: true, opacity: 0.6, clearcoat: 1, depthWrite: false });
+  const dropGeo = new THREE.SphereGeometry(1, 10, 8);
+  let seedR = 11; const rr = () => { seedR = (seedR * 16807) % 2147483647; return seedR / 2147483647; };
+  const beads = (group, n, radiusAt, y0, y1, skip) => {
+    const m = new THREE.InstancedMesh(dropGeo, dropMat, n); const o = new THREE.Object3D(); let i = 0;
+    while (i < n) {
+      const y = y0 + rr() * (y1 - y0); if (skip && skip(y)) continue;
+      const a = rr() * Math.PI * 2; const r = radiusAt(y) + 0.004; const sz = 0.005 + Math.pow(rr(), 3) * 0.02;
+      o.position.set(Math.cos(a) * r, y, Math.sin(a) * r); o.rotation.set(0, -a, 0); o.scale.set(sz * 0.55, sz * 1.15, sz);
+      o.updateMatrix(); m.setMatrixAt(i++, o.matrix);
+    }
+    group.add(m); return m;
+  };
+  beads(cup, hq ? 170 : 70, (y) => 0.43 + 0.04 * y, 0.08, 0.96);
+  beads(bottle, hq ? 230 : 90, () => 0.68, 0.14, 1.5, (y) => y > 0.55 && y < 1.21);
+  const drips = [0, 1, 2, 3].map((i) => { const d = new THREE.Mesh(dropGeo, dropMat); d.scale.set(0.012, 0.03, 0.014); cup.add(d); return { d, a: 0.6 + i * 0.9, sp: 0.05 + i * 0.018, off: i * 0.27 }; });
+
+  // ---------- Soft light beam from above ----------
+  const beamTex = (() => { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.35, 'rgba(200,255,245,.35)'); g.addColorStop(1, 'rgba(200,255,245,0)'); x.fillStyle = g; x.fillRect(0, 0, 4, 256); return new THREE.CanvasTexture(c); })();
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(2.6, 9, 64, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  beam.position.set(0, 4.6, 0); world.add(beam);
+
   // ---------- Bokeh ----------
   const bokehTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(0.45, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const BN = compact ? 24 : 46; const bPos = new Float32Array(BN * 3); const bSeed = [];
@@ -126,7 +151,7 @@ export function createHeroScene(canvas, { compact = false } = {}) {
   const KF = [
     [0.0, 0.0, 12.8, 2.7, [0.2, 1.15, 0.0]],
     [0.28, 0.42, 9.6, 3.2, [-0.4, 1.55, 0.55]],
-    [0.52, 0.7, 7.0, 2.5, [0.15, 1.25, 0.85]],
+    [0.52, 0.7, 8.1, 2.7, [0.05, 1.45, 0.8]],
     [0.76, 0.5, 8.2, 2.3, [0.35, 1.0, 0.6]],
     [1.0, -0.3, 13.5, 6.8, [0.2, 0.7, 0.0]],
   ];
@@ -143,7 +168,8 @@ export function createHeroScene(canvas, { compact = false } = {}) {
   const G = 4.6, V0 = 0.5;
 
   // ---------- Interaction ----------
-  let px = 0, py = 0, tx = 0, ty = 0, prog = 0, shown = 0, lastT = 0;
+  let px = 0, py = 0, tx = 0, ty = 0, prog = 0, shown = 0, lastT = 0, sp = 0, autoClock = 0, prevAc = 0;
+  const CYCLE = 13.5; // autoplay loop length (s) while the page sits at the top
   const onPointer = (e) => { tx = (e.clientX / window.innerWidth - 0.5) * 2; ty = (e.clientY / window.innerHeight - 0.5) * 2; };
   window.addEventListener('pointermove', onPointer, { passive: true });
   const onResize = () => fit(renderer, camera, canvas); onResize();
@@ -151,8 +177,25 @@ export function createHeroScene(canvas, { compact = false } = {}) {
 
   const stop = runLoop(renderer, canvas, (t) => {
     const dt = Math.min(0.05, Math.max(0, t - lastT)); lastT = t;
-    px += (tx - px) * 0.04; py += (ty - py) * 0.04; shown += (prog - shown) * (1 - Math.exp(-dt * 5.5)); if (Math.abs(prog - shown) < 0.0005) shown = prog;
+    px += (tx - px) * 0.04; py += (ty - py) * 0.04;
+    // Autoplay: at the top of the page the pour plays by itself and loops with a short fade;
+    // as soon as the visitor scrolls, the scroll position drives everything.
+    const auto = prog < 0.02;
+    let target = prog, fade = 0;
+    if (auto) {
+      autoClock += dt; const ac = autoClock % CYCLE;
+      if (ac < prevAc) shown = 0; prevAc = ac;
+      target = ac < 1.4 ? 0.0 : ac < 9.6 ? lerp(0.0, 0.88, (ac - 1.4) / 8.2) : 0.88;
+      fade = ac > CYCLE - 0.7 ? ss(CYCLE - 0.7, CYCLE - 0.2, ac) : ac < 0.5 ? 1 - ss(0, 0.5, ac) : 0;
+      if (autoClock < 0.5) fade = 0;
+    } else { autoClock = 0; prevAc = 0; }
+    canvas.style.opacity = String(1 - fade * 0.96);
+    shown += (target - shown) * (1 - Math.exp(-dt * (auto ? 9 : 5.5))); if (Math.abs(target - shown) < 0.0005) shown = target;
+    sp += (prog - sp) * (1 - Math.exp(-dt * 5.5));
     const p = shown;
+    scene.environmentRotation.y = t * 0.05;
+    beam.material.opacity = 0.18 + Math.sin(t * 0.7) * 0.04;
+    drips.forEach((q) => { const k = ((t * q.sp + q.off) % 1); const y = 0.92 - k * 0.8; q.d.position.set(Math.cos(q.a) * (0.434 + 0.04 * y), y, Math.sin(q.a) * (0.434 + 0.04 * y)); q.d.visible = k < 0.96; });
 
     // Phases
     const capK = ss(0.08, 0.17, p);
@@ -233,22 +276,23 @@ export function createHeroScene(canvas, { compact = false } = {}) {
     bGeo.attributes.position.needsUpdate = true;
 
     // Camera: intro sweep → scroll keyframes, plus idle drift and pointer parallax
-    const c = camAt(p); const intro = 1 - ss(0, 2.4, t);
+    const camP = auto ? (p < 0.6 ? p : lerp(0.6, 0.04, ss(0.68, 0.88, p))) : p;
+    const c = camAt(camP); const intro = 1 - ss(0, 2.4, t);
     const az = c.az + Math.sin(t * 0.12) * 0.1 * (1 - ss(0.05, 0.2, p)) + px * 0.12 + intro * 0.6;
     const asp = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
     const wideM = compact ? 1 : Math.min(2.3, Math.max(1, Math.pow(1.25 / asp, 0.72)));
-    const close = ss(0.15, 0.3, p) * (1 - ss(0.78, 0.92, p));
+    const close = ss(0.15, 0.3, camP) * (1 - ss(0.78, 0.92, camP));
     const d = (c.d + intro * 6) * lerp(wideM, 1 + (wideM - 1) * 0.3, close); const hgt = c.h + intro * 3 - py * 0.3;
     camera.position.set(c.t[0] + Math.sin(az) * d, hgt, c.t[2] + Math.cos(az) * d);
     camera.lookAt(c.t[0], c.t[1], c.t[2]);
     // Desktop: the set starts in the right column and glides to centre; phone: starts in the top half
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!compact && W && H) {
-      const k = 1 - ss(0.06, 0.26, p);
+      const k = 1 - ss(0.06, 0.26, sp);
       if (W > 900) camera.setViewOffset(W, H, -W * 0.24 * k, 0, W, H);
       else camera.setViewOffset(W, H, 0, H * 0.2 * k, W, H);
     }
-    world.rotation.y = lerp(0, 0.5, ss(0.8, 1, p));
+    world.rotation.y = lerp(0, 0.5, ss(0.8, 1, sp));
     renderer.render(scene, camera);
   });
 

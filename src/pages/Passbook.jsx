@@ -27,12 +27,12 @@ export default function Passbook({ data, user }) {
         <Stat label={t('feedDue')} value={inr(feedOutstanding(data, s.id))} tone="amber" />
         <Stat label={t('loanDue')} value={inr(loanDue)} />
       </div>
-      {notices.length > 0 && <Card title={'📢 ' + t('notices')}>{notices.slice(0, 3).map((n) => <div key={n.id} className="notice"><b>{n.title}</b><p>{n.message}</p><small className="muted">{n.date}</small></div>)}</Card>}
-      <Seg big options={[{ value: 'milk', label: '🥛 ' + (en ? 'Milk' : 'दूध') }, { value: 'bills', label: '🧾 ' + (en ? 'Bills' : 'बिले') }, { value: 'feed', label: '🌾 ' + t('feed') }]} value={tab} onChange={setTab} />
+      {notices.length > 0 && <Card title={t('notices')}>{notices.slice(0, 3).map((n) => <div key={n.id} className="notice"><b>{n.title}</b><p>{n.message}</p><small className="muted">{n.date}</small></div>)}</Card>}
+      <Seg big options={[{ value: 'milk', label: en ? 'Milk' : 'दूध' }, { value: 'bills', label: en ? 'Bills' : 'बिले' }, { value: 'feed', label: t('feed') }]} value={tab} onChange={setTab} />
       {tab === 'milk' && <>
         <Card title={t('last7')}><Bars data={trend} fmt={(v) => Math.round(v)} /></Card>
         <Card>{rec.length ? <div className="tbl-wrap"><table className="tbl"><thead><tr><th>{t('date')}</th><th></th><th className="r">L</th><th className="r">{t('fat')}</th><th className="r">{t('snf')}</th><th className="r">{t('amount')}</th></tr></thead>
-          <tbody>{rec.slice(0, 60).map((r) => <tr key={r.id} className={r.rejected ? 'rej' : ''}><td className="nowrap">{r.date.slice(8)}/{r.date.slice(5, 7)} {r.shift === 'morning' ? '🌅' : '🌇'}</td><td>{r.animal === 'cow' ? '🐄' : '🐃'}</td><td className="r">{ltr(r.qty)}</td>
+          <tbody>{rec.slice(0, 60).map((r) => <tr key={r.id} className={r.rejected ? 'rej' : ''}><td className="nowrap">{r.date.slice(8)}/{r.date.slice(5, 7)} {r.shift === 'morning' ? (en ? 'AM' : 'स') : (en ? 'PM' : 'सं')}</td><td><span className={'animal-tag ' + r.animal}>{t(r.animal)}</span></td><td className="r">{ltr(r.qty)}</td>
             <td className="r"><span className={'q-' + qualityStatus(data, r.animal, r.fat, r.snf)}>{r.fat}</span></td><td className="r">{r.snf}</td><td className="r">{r.rejected ? <Badge tone="red">{t('rejected')}</Badge> : inr(r.amount)}</td></tr>)}</tbody></table></div> : <Empty />}</Card>
       </>}
       {tab === 'bills' && <Card>{bills.length ? bills.map((b) => (

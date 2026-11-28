@@ -418,3 +418,19 @@ html.lenis, html.lenis body { height: auto; } .lenis.lenis-smooth { scroll-behav
   .faq-i button { font-size: 1rem; padding: 18px 0; }
   .ft-in { grid-template-columns: 1fr 1fr; gap: 28px; } .ft-bot { flex-direction: column; }
 }
+
+/* ---------- two modes ---------- */
+.md-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; max-width: 1100px; margin: 0 auto; }
+.md-card { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 30px; border-radius: 28px; background: var(--lp-card); border: 1px solid var(--lp-line); box-shadow: 0 30px 60px rgba(12,34,41,.08); }
+.md-card.society { background: linear-gradient(160deg, #063b44, #0b5157 60%, #0d6b68); color: #fff; border: 0; }
+.md-card::after { content: ""; position: absolute; right: -80px; top: -80px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(45,212,191,.22), transparent 70%); pointer-events: none; }
+.md-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 26px; }
+.md-ic { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: rgba(13,148,136,.1); color: var(--lp-teal); } .md-card.society .md-ic { background: rgba(255,255,255,.12); color: #5eead4; }
+.md-n { font-family: var(--font-h); font-weight: 700; color: var(--lp-ink2); } .md-card.society .md-n { color: rgba(255,255,255,.55); }
+.md-card h3 { font-family: var(--font-h); font-size: clamp(1.4rem, 2.4vw, 1.9rem); letter-spacing: -.02em; margin: 0 0 10px; color: var(--lp-ink); } .md-card.society h3 { color: #fff; }
+.md-card > p { color: var(--lp-ink2); line-height: 1.6; margin: 0 0 20px; } .md-card.society > p { color: rgba(220,240,238,.78); }
+.md-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+.md-chips span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px; font-size: .84rem; font-weight: 700; background: rgba(13,148,136,.08); color: var(--lp-teal); border: 1px solid rgba(13,148,136,.15); }
+.md-card.society .md-chips span { background: rgba(255,255,255,.08); color: #ccfbf1; border-color: rgba(255,255,255,.14); }
+.md-go { margin-top: auto; align-self: flex-start; background: var(--lp-ink); color: var(--lp-bg); } .md-card.society .md-go { background: #fbbf24; color: #2b1a00; }
+@media (max-width: 900px) { .md-grid { grid-template-columns: 1fr; } .md-card { padding: 22px; } }

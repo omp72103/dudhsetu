@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { Trash2, MessageCircle } from 'lucide-react';
 import { Card, Field, Seg, SocietyPicker, Modal, toast, Empty } from '../ui.jsx';
-import { uid, today, waLink } from '../store.js';
+import { uid, today, waLink, trashItem, logMsg } from '../store.js';
 
-export default function Notices({ data, update }) {
+export default function Notices({ data, update, user }) {
   const t = useT();
   const lang = React.useContext(LangCtx);
   const [n, setN] = useState(null);
@@ -20,8 +20,8 @@ export default function Notices({ data, update }) {
       {data.notices.length ? data.notices.map((x) => (
         <Card key={x.id} title={x.title} right={<>
           <span className="muted small">{x.date} · {x.to === 'all' ? (lang === 'en' ? 'All societies' : 'सर्व संस्था') : soc(x.society_id)?.name}</span>
-          <a className="btn tiny" target="_blank" rel="noreferrer" href={waLink(x.to === 'all' ? '' : soc(x.society_id)?.phone, `${x.title}\n${x.message}\n— ${data.settings.sangh_name_mr}`)}><MessageCircle /></a>
-          <button className="btn tiny" onClick={() => update((d) => { d.notices = d.notices.filter((y) => y.id !== x.id); })}><Trash2 /></button></>}>
+          <a className="btn tiny" target="_blank" rel="noreferrer" aria-label="WhatsApp" onClick={() => update((d) => logMsg(d, { to: x.to === 'all' ? (lang === 'en' ? 'All' : 'सर्व') : soc(x.society_id)?.name, phone: x.to === 'all' ? '' : soc(x.society_id)?.phone, kind: 'notice', text: `${x.title}\n${x.message}\n— ${data.settings.sangh_name_mr}` }))} href={waLink(x.to === 'all' ? '' : soc(x.society_id)?.phone, `${x.title}\n${x.message}\n— ${data.settings.sangh_name_mr}`)}><MessageCircle /></a>
+          <button className="btn tiny" aria-label="delete" onClick={() => update((d) => trashItem(d, 'notices', x.id, user, x.title))}><Trash2 /></button></>}>
           <p className="notice-msg">{x.message}</p>
         </Card>)) : <Card><Empty /></Card>}
       {n && (

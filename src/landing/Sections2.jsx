@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useInView, useSpring, useTransform, animate } from 'framer-motion';
 import { Activity, Truck, Gauge, Wallet, Plus, Minus, ArrowRight, MessageCircle, CheckCircle2, GripVertical, MapPin, Milk, FileBarChart, ShieldCheck } from 'lucide-react';
 import { Logo } from '../logo.jsx';
+import { setMode } from '../store.js';
+import { Factory, Building2, ReceiptText, Wheat, Landmark, ShoppingCart, Contact, UserCog, FlaskConical, Trash2, KeyRound, Route as RouteIcon } from 'lucide-react';
 
 const EASE = [0.22, 1, 0.36, 1];
 const T = (en, a, b) => (en ? b : a);
@@ -158,6 +160,35 @@ export function Compare({ en, Eyebrow, MaskLines }) {
   );
 }
 
+// ---------- One app, two kinds of dairy ----------
+export function Modes({ en, Eyebrow, MaskLines, onOpenApp }) {
+  const cards = [
+    { m: 'sangh', I: Factory, t: T(en, 'दूध संघासाठी', 'For the milk union (sangh)'), d: T(en, 'अनेक गावांच्या संस्थांकडून दूध, मार्ग व टँकर, संस्था बिले.', 'Milk from many village societies, routes and tankers, society bills.'),
+      chips: [[Building2, T(en, 'संस्था', 'Societies')], [RouteIcon, T(en, 'मार्ग तफावत', 'Route gain/loss')], [ReceiptText, T(en, 'संस्था बिले', 'Society bills')], [Wheat, T(en, 'पशुखाद्य', 'Cattle feed')], [Landmark, T(en, 'कर्ज', 'Loans')], [FlaskConical, 'FDA']] },
+    { m: 'society', I: Milk, t: T(en, 'गावच्या दूध संस्थेसाठी', 'For the village dairy society'), d: T(en, 'सभासदांकडून संकलन, संघाला व ग्राहकांना विक्री, कर्मचारी – Dudh Dairy सारखे सर्व.', 'Collection from farmer members, sales to sangh and customers, staff – everything a village dairy runs.'),
+      chips: [[Milk, T(en, 'दूध संकलन', 'Collection')], [ShoppingCart, T(en, 'दूध विक्री', 'Milk sales')], [Contact, T(en, 'ग्राहक', 'Customers')], [UserCog, T(en, 'कर्मचारी पगार', 'Staff salary')], [Factory, T(en, 'संघ दर', 'Sangh rates')], [Trash2, T(en, 'हटवलेल्या नोंदी', 'Deleted records')], [KeyRound, T(en, 'सभासद पासबुक', 'Member passbook')]] },
+  ];
+  return (
+    <section className="md lp-sec" id="modes">
+      <div className="lp-head center">
+        <Eyebrow>{T(en, 'दोन्हींसाठी', 'For both')}</Eyebrow>
+        <h2 className="lp-h2"><MaskLines inView lines={en ? ['One app, for the sangh', 'and the village dairy.'] : ['संघासाठी आणि', 'गावच्या डेअरीसाठी – एकच अ‍ॅप.']} /></h2>
+        <p>{T(en, 'लॉगिन करताना निवडा. प्रत्येकाची माहिती, पिन व मेनू वेगळे.', 'Pick at login. Each keeps its own data, PINs and menu.')}</p>
+      </div>
+      <div className="md-grid">
+        {cards.map((c, i) => (
+          <motion.article key={c.m} className={'md-card ' + c.m} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }} transition={{ delay: i * 0.12, duration: 0.8, ease: EASE }} whileHover={{ y: -6 }}>
+            <div className="md-top"><span className="md-ic"><c.I size={26} /></span><span className="md-n">{String(i + 1).padStart(2, '0')}</span></div>
+            <h3>{c.t}</h3><p>{c.d}</p>
+            <div className="md-chips">{c.chips.map(([I, l], j) => <motion.span key={l} initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.1 + j * 0.05, duration: 0.4 }}><I size={14} />{l}</motion.span>)}</div>
+            <button className="lp-btn small md-go" onClick={() => { setMode(c.m); onOpenApp(); }}>{T(en, 'हा प्रकार वापरून पहा', 'Try this mode')} <ArrowRight size={15} /></button>
+          </motion.article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // ---------- FAQ ----------
 export function FAQ({ en, Eyebrow, MaskLines }) {
   const [open, setOpen] = useState(0);
@@ -167,6 +198,7 @@ export function FAQ({ en, Eyebrow, MaskLines }) {
     [T(en, 'दर कसा ठरतो?', 'How is the rate decided?'), T(en, 'गाय व म्हैस दर पत्रकानुसार – मूळ दर, फॅट व एस.एन.एफ च्या प्रत्येक 0.1 पॉइंटला वाढ/घट आणि किमान दर.', 'From the cow and buffalo rate charts – base rate, a step for each 0.1 point of FAT and SNF, and a minimum rate.')],
     [T(en, 'कपात व कर्ज वसुली कशी होते?', 'How are deductions and loans recovered?'), T(en, 'उधार पशुखाद्य, कर्ज हप्ते व इतर कपात 10 दिवसांच्या बिलातून आपोआप वजा होतात.', 'Feed on credit, loan instalments and other deductions are taken from the 10-day bill automatically.')],
     [T(en, 'कोण काय पाहू शकतो?', 'Who can see what?'), T(en, 'प्रशासन, पर्यवेक्षक, लेखापाल व संस्था सचिव – प्रत्येकाला फक्त आपले काम. सचिवाला फक्त आपल्या संस्थेचे पासबुक.', 'Admin, supervisor, accountant and society secretary each see only their own work; a secretary sees only their society’s passbook.')],
+    [T(en, 'गावच्या दूध संस्थेसाठीही चालते का?', 'Does it work for a village dairy society too?'), T(en, 'होय. लॉगिन करताना “दूध संस्था / डेअरी” निवडा – सभासदांकडून संकलन, संघाला व ग्राहकांना विक्री, कर्मचारी पगार, संघ दर, FDA अहवाल, हटवलेल्या नोंदी व सभासद पासबुक.', 'Yes. Choose “Dairy society” at login – collection from members, sales to the sangh and customers, staff salary, sangh rates, FDA report, deleted records and member passbook.')],
     [T(en, 'मराठी व इंग्रजी दोन्ही आहे का?', 'Is it in Marathi and English?'), T(en, 'होय, एका टॅपने भाषा बदलता येते. अहवाल व स्लिप दोन्ही भाषांत.', 'Yes, switch language in one tap; reports and slips work in both.')],
   ];
   return (
@@ -189,8 +221,8 @@ export function FAQ({ en, Eyebrow, MaskLines }) {
 // ---------- Footer ----------
 export function Footer({ en, onOpenApp, scrollToId }) {
   const cols = [
-    [T(en, 'उत्पादन', 'Product'), [['journey', T(en, 'कसे चालते', 'How it works')], ['live', T(en, 'थेट डॅशबोर्ड', 'Live dashboard')], ['features', T(en, 'सुविधा', 'Features')], ['mobile', T(en, 'मोबाईल अ‍ॅप', 'Mobile app')], ['faq', T(en, 'प्रश्न', 'FAQ')]]],
-    [T(en, 'मॉड्युल', 'Modules'), [[0, T(en, 'दूध स्वीकृती', 'Milk receipt')], [0, T(en, 'दर पत्रक', 'Rate charts')], [0, T(en, 'मार्ग तफावत', 'Route gain/loss')], [0, T(en, 'संस्था बिले', 'Society bills')], [0, T(en, 'पशुखाद्य व कर्ज', 'Feed & loans')]]],
+    [T(en, 'उत्पादन', 'Product'), [['modes', T(en, 'संघ व संस्था', 'Sangh & society')], ['journey', T(en, 'कसे चालते', 'How it works')], ['live', T(en, 'थेट डॅशबोर्ड', 'Live dashboard')], ['features', T(en, 'सुविधा', 'Features')], ['mobile', T(en, 'मोबाईल अ‍ॅप', 'Mobile app')], ['faq', T(en, 'प्रश्न', 'FAQ')]]],
+    [T(en, 'मॉड्युल', 'Modules'), [[0, T(en, 'दूध स्वीकृती', 'Milk receipt')], [0, T(en, 'दर पत्रक', 'Rate charts')], [0, T(en, 'मार्ग तफावत', 'Route gain/loss')], [0, T(en, 'संस्था बिले', 'Society bills')], [0, T(en, 'पशुखाद्य व कर्ज', 'Feed & loans')], [0, T(en, 'दूध विक्री व ग्राहक', 'Milk sales & customers')], [0, T(en, 'कर्मचारी पगार', 'Staff salary')]]],
   ];
   return (
     <footer className="ft">

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { Pencil, Trash2, MessageCircle, Check, Ban, Scale, FlaskConical } from 'lucide-react';
 import { Card, Field, Num, Seg, SocietyPicker, Badge, Modal, toast, Empty, ask } from '../ui.jsx';
-import { today, currentShift, activeRateChart, calcRate, snfFromDegree, qualityStatus, round2, ltr, inr, uid, audit, waLink } from '../store.js';
+import { today, currentShift, activeRateChart, calcRate, snfFromDegree, qualityStatus, round2, ltr, inr, uid, audit, waLink, trashItem, logMsg } from '../store.js';
 
 const blank = { qty: '', fat: '', snf: '', degree: '', cans: '', temp: '' };
 
@@ -74,7 +74,7 @@ export default function Receipt({ data, update, user }) {
   };
   const remove = async (r) => {
     if (!await ask(lang === 'en' ? 'Delete this entry?' : 'ही नोंद काढायची?')) return;
-    update((d) => { audit(d, user.name, 'delete', 'receipt', r, null); d.receipts = d.receipts.filter((x) => x.id !== r.id); });
+    update((d) => { audit(d, user.name, 'delete', 'receipt', r, null); trashItem(d, 'receipts', r.id, user, `${data.societies.find((x) => x.id === r.society_id)?.code || ''} · ${r.date} · ${t(r.shift)} · ${ltr(r.qty)} L`); });
   };
   const slip = (r) => {
     const so = data.societies.find((x) => x.id === r.society_id);
@@ -116,9 +116,9 @@ export default function Receipt({ data, update, user }) {
       <Card className={editing ? 'editing' : ''} title={editing ? (lang === 'en' ? 'Editing entry' : 'नोंद बदलत आहे') : null}>
         <div className="entry-top">
           <Field label={t('date')}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label={t('shift')}><Seg options={[{ value: 'morning', label: '🌅 ' + t('morning') }, { value: 'evening', label: '🌇 ' + t('evening') }]} value={shift} onChange={setShift} /></Field>
+          <Field label={t('shift')}><Seg options={[{ value: 'morning', label: t('morning') }, { value: 'evening', label: t('evening') }]} value={shift} onChange={setShift} /></Field>
         </div>
-        <Seg big options={[{ value: 'cow', label: '🐄 ' + t('cow'), cls: 'cow' }, { value: 'buffalo', label: '🐃 ' + t('buffalo'), cls: 'buf' }]} value={animal} onChange={setAnimal} />
+        <Seg big options={[{ value: 'cow', label: t('cow'), cls: 'cow' }, { value: 'buffalo', label: t('buffalo'), cls: 'buf' }]} value={animal} onChange={setAnimal} />
         <Field label={t('society')} wide><SocietyPicker societies={data.societies} value={sid} onChange={(v) => { setSid(v); setTimeout(() => qtyRef.current?.focus(), 30); }} autoFocus /></Field>
         <div className="entry-grid">
           <Field label={t('qty')}><Num ref={qtyRef} value={f.qty} onChange={(v) => setF({ ...f, qty: v })} className="xl" /></Field>
@@ -132,7 +132,7 @@ export default function Receipt({ data, update, user }) {
         <div className={'calc q-' + q}>
           <div><small>{t('rate')}</small><b>{chart ? inr(rate) : (lang === 'en' ? 'No rate chart' : 'दर पत्रक नाही')}</b></div>
           <div><small>{t('amount')}</small><b>{inr(amount)}</b></div>
-          <div><small>{t('quality')}</small><b>{q === 'ok' ? '✓ ' + (lang === 'en' ? 'Good' : 'चांगले') : q === 'low' ? '⚠ ' + (lang === 'en' ? 'Below norm' : 'कमी गुणवत्ता') : '✕ ' + (lang === 'en' ? 'Very low' : 'खूप कमी')}</b></div>
+          <div><small>{t('quality')}</small><b>{q === 'ok' ? '✓ ' + (lang === 'en' ? 'Good' : 'चांगले') : q === 'low' ? '! ' + (lang === 'en' ? 'Below norm' : 'कमी गुणवत्ता') : '✕ ' + (lang === 'en' ? 'Very low' : 'खूप कमी')}</b></div>
           {s.use_degree && snf > 0 && <div><small>{t('snf')}</small><b>{snf}</b></div>}
         </div>
         <div className="row gap wrap">
@@ -150,15 +150,15 @@ export default function Receipt({ data, update, user }) {
               <tbody>{rows.map((r) => { const so = data.societies.find((x) => x.id === r.society_id); return (
                 <tr key={r.id} className={r.rejected ? 'rej' : ''}>
                   <td><b>{so?.code}</b> <span className="hide-sm">{so?.name}</span></td>
-                  <td>{r.animal === 'cow' ? '🐄' : '🐃'}</td>
+                  <td><span className={'animal-tag ' + r.animal}>{t(r.animal)}</span></td>
                   <td className="r">{ltr(r.qty)}</td>
                   <td className="r"><span className={'q-' + qualityStatus(data, r.animal, r.fat, r.snf)}>{r.fat}</span></td>
                   <td className="r">{r.snf}</td>
                   <td className="r">{r.rejected ? <Badge tone="red">{t('rejected')}</Badge> : inr(r.amount)}</td>
                   <td className="actions">
-                    <a className="btn tiny" href={waLink(so?.phone, slip(r))} target="_blank" rel="noreferrer"><MessageCircle /></a>
-                    <button className="btn tiny" onClick={() => startEdit(r)}><Pencil /></button>
-                    <button className="btn tiny" onClick={() => remove(r)}><Trash2 /></button>
+                    <a className="btn tiny" href={waLink(so?.phone, slip(r))} target="_blank" rel="noreferrer" aria-label="WhatsApp" onClick={() => update((d) => logMsg(d, { to: so?.name, phone: so?.phone, kind: 'slip', text: slip(r) }))}><MessageCircle /></a>
+                    <button className="btn tiny" aria-label={t('edit')} onClick={() => startEdit(r)}><Pencil /></button>
+                    <button className="btn tiny del-btn" aria-label={t('del')} onClick={() => remove(r)}><Trash2 /></button>
                   </td>
                 </tr>); })}</tbody>
             </table></div>

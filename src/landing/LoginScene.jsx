@@ -7,7 +7,7 @@ export default function LoginScene() {
   useEffect(() => {
     if (matchMedia('(max-width: 900px)').matches) return undefined;
     const s = createHeroScene(ref.current, { compact: true });
-    s.setScroll(0.08);
+    s.setScroll(0);
     return () => s.dispose();
   }, []);
   return <canvas ref={ref} aria-hidden="true" />;

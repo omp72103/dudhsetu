@@ -2,9 +2,12 @@ import React, { useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Card, Field, Num, Seg, Modal, Badge, SocietyPicker, toast, Empty } from '../ui.jsx';
-import { uid, today, inr, feedOutstanding, loanOutstanding, round2 } from '../store.js';
+import { Wheat, Landmark } from 'lucide-react';
+import { uid, today, inr, feedOutstanding, loanOutstanding, round2, trashItem } from '../store.js';
+import { ask } from '../ui.jsx';
 
-export default function Deductions({ data, update }) {
+// view 'one' = one-time deductions; view 'kapat' = standing kapat rules (separate pages, as in Dudh Dairy)
+export default function Deductions({ data, update, user, view = 'one' }) {
   const t = useT();
   const lang = React.useContext(LangCtx);
   const [rule, setRule] = useState(null);
@@ -27,31 +30,32 @@ export default function Deductions({ data, update }) {
 
   return (
     <div className="page">
-      <div className="page-h"><h2>{t('deductions')}</h2>
-        <div className="row gap"><button className="btn primary" onClick={() => setRule({ society_id: '', category: 'feed', mode: 'full', value: '', active: true })}>+ {lang === 'en' ? 'Standing rule' : 'कायम कपात नियम'}</button>
-          <button className="btn" onClick={() => setOne({ society_id: '', amount: '', note: '', date: today() })}>+ {lang === 'en' ? 'One-time' : 'एकदाच कपात'}</button></div></div>
-      <p className="muted">{lang === 'en' ? 'Standing rules are applied automatically to every bill until the feed credit or loan is fully recovered.' : 'कायम नियम प्रत्येक बिलात आपोआप लागू होतात, पशुखाद्य उधारी किंवा कर्ज पूर्ण वसूल होईपर्यंत.'}</p>
+      <div className="page-h"><h2>{view === 'kapat' ? t('kapat') : t('deductions')}</h2>
+        <div className="row gap">{view === 'kapat'
+          ? <button className="btn primary" onClick={() => setRule({ society_id: '', category: 'feed', mode: 'full', value: '', active: true })}>+ {lang === 'en' ? 'Standing rule' : 'कायम कपात नियम'}</button>
+          : <button className="btn primary" onClick={() => setOne({ society_id: '', amount: '', note: '', date: today() })}>+ {lang === 'en' ? 'One-time deduction' : 'एकदाच कपात'}</button>}</div></div>
+      {view === 'kapat' && <><p className="muted">{lang === 'en' ? 'Standing rules are applied automatically to every bill until the feed credit or loan is fully recovered.' : 'कायम नियम प्रत्येक बिलात आपोआप लागू होतात, पशुखाद्य उधारी किंवा कर्ज पूर्ण वसूल होईपर्यंत.'}</p>
       <Card title={lang === 'en' ? 'Standing kapat rules' : 'कायम कपात नियम'}>
         {data.kapatRules.length ? <div className="tbl-wrap"><table className="tbl">
           <thead><tr><th>{t('society')}</th><th>{lang === 'en' ? 'Type' : 'प्रकार'}</th><th>{lang === 'en' ? 'Mode' : 'पद्धत'}</th><th className="r">{lang === 'en' ? 'Value' : 'मूल्य'}</th><th className="r">{t('outstanding')}</th><th></th><th></th></tr></thead>
           <tbody>{data.kapatRules.map((k) => (
             <tr key={k.id}><td><b>{soc(k.society_id)?.code}</b> {soc(k.society_id)?.name}</td>
-              <td>{k.category === 'feed' ? '🌾 ' + t('feed') : '🏦 ' + t('loans')}</td><td>{modeLabel(k.mode)}</td>
+              <td>{k.category === 'feed' ? <><Wheat size={14} /> {t('feed')}</> : <><Landmark size={14} /> {t('loans')}</>}</td><td>{modeLabel(k.mode)}</td>
               <td className="r">{k.mode === 'percentage' ? k.value + '%' : k.mode === 'amount' ? inr(k.value) : '–'}</td>
               <td className="r">{inr(outstanding(k))}</td>
               <td>{k.active ? <Badge tone="green">{lang === 'en' ? 'Active' : 'सक्रिय'}</Badge> : <Badge>{lang === 'en' ? 'Off' : 'बंद'}</Badge>}</td>
               <td className="actions"><button className="btn tiny" onClick={() => setRule({ ...k })}><Pencil /></button></td></tr>))}</tbody>
         </table></div> : <Empty />}
-      </Card>
-      <Card title={lang === 'en' ? 'One-time deductions' : 'एकदाच कपात'}>
+      </Card></>}
+      {view !== 'kapat' && <Card title={lang === 'en' ? 'One-time deductions' : 'एकदाच कपात'}>
         {data.deductions.length ? <table className="tbl"><tbody>{data.deductions.map((x) => (
           <tr key={x.id}><td>{x.date}</td><td><b>{soc(x.society_id)?.code}</b> {soc(x.society_id)?.name}</td><td>{x.note}</td><td className="r">{inr(x.amount)}</td>
-            <td className="actions"><button className="btn tiny" onClick={() => update((d) => { d.deductions = d.deductions.filter((y) => y.id !== x.id); })}><Trash2 /></button></td></tr>))}</tbody></table> : <Empty />}
-      </Card>
+            <td className="actions"><button className="btn tiny" aria-label={t('del')} onClick={async () => { if (await ask(lang === 'en' ? 'Delete this deduction? You can restore it from Deleted records.' : 'ही कपात काढायची? हटवलेल्या नोंदींमधून परत आणता येईल.')) update((d) => trashItem(d, 'deductions', x.id, user, `${soc(x.society_id)?.code || ''} · ${x.note || ''} · ${inr(x.amount)}`)); }}><Trash2 /></button></td></tr>))}</tbody></table> : <Empty />}
+      </Card>}
       {rule && (
         <Modal title={lang === 'en' ? 'Kapat rule' : 'कपात नियम'} onClose={() => setRule(null)} footer={<><button className="btn" onClick={() => setRule(null)}>{t('cancel')}</button><button className="btn primary" onClick={saveRule}>{t('save')}</button></>}>
           <Field label={t('society')} wide><SocietyPicker societies={data.societies} value={rule.society_id} onChange={(v) => setRule({ ...rule, society_id: v })} /></Field>
-          <Seg big options={[{ value: 'feed', label: '🌾 ' + t('feed') }, { value: 'loan', label: '🏦 ' + t('loans') }]} value={rule.category} onChange={(v) => setRule({ ...rule, category: v })} />
+          <Seg big options={[{ value: 'feed', label: t('feed') }, { value: 'loan', label: t('loans') }]} value={rule.category} onChange={(v) => setRule({ ...rule, category: v })} />
           <Field label={lang === 'en' ? 'Mode' : 'पद्धत'} wide><Seg options={['full', 'percentage', 'amount'].map((m) => ({ value: m, label: modeLabel(m) }))} value={rule.mode} onChange={(v) => setRule({ ...rule, mode: v })} /></Field>
           {rule.mode !== 'full' && <Field label={rule.mode === 'percentage' ? '%' : '₹'}><Num value={rule.value} onChange={(v) => setRule({ ...rule, value: v })} /></Field>}
           <label className="checks"><input type="checkbox" checked={rule.active} onChange={(e) => setRule({ ...rule, active: e.target.checked })} /> {lang === 'en' ? 'Active' : 'सक्रिय'}</label>

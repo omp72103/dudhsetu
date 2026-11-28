@@ -3,10 +3,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   LayoutDashboard, Milk, Truck, Building2, TrendingUp, ReceiptText, Scissors, Wheat, Landmark, FileBarChart,
   Megaphone, Settings as SettingsIcon, Menu, Moon, Sun, LogOut, Calculator, Home, ArrowLeft, ArrowRight, X, BookOpen, Plus, User, Users, LayoutGrid, Languages, PanelLeftClose, PanelLeftOpen,
+  ShoppingCart, Contact, UserCog, Factory, ListChecks, ShoppingBag, FlaskConical, KeyRound, MessageSquare, Trash2,
 } from 'lucide-react';
-import { useStore } from './store.js';
+import { useStore, getMode, setMode } from './store.js';
 import { Logo } from './logo.jsx';
-import { LangCtx, useT } from './i18n.js';
+import { LangCtx, ModeCtx, useT } from './i18n.js';
 import { Toaster, Seg, ConfirmHost, Modal } from './ui.jsx';
 import { InstallPrompt, NetStatus, useBackClose, useNativeBackButton, isStandalone } from './mobile.jsx';
 import Dashboard from './pages/Dashboard.jsx';
@@ -22,24 +23,44 @@ import Reports from './pages/Reports.jsx';
 import Notices from './pages/Notices.jsx';
 import Settings from './pages/Settings.jsx';
 import Passbook from './pages/Passbook.jsx';
+import Sales from './pages/Sales.jsx';
+import Customers from './pages/Customers.jsx';
+import Employees from './pages/Employees.jsx';
+import Sanghs from './pages/Sanghs.jsx';
+import Fda from './pages/Fda.jsx';
+import UsersPage from './pages/Users.jsx';
+import Messages from './pages/Messages.jsx';
+import Trash from './pages/Trash.jsx';
 
 // The landing page and its 3D scenes load only when needed, so the daily app stays fast.
 const Landing = React.lazy(() => import('./landing/Landing.jsx'));
 const LoginScene = React.lazy(() => import('./landing/LoginScene.jsx'));
 
+// Every Dudh Dairy module, in both modes where it makes sense. m: which modes show the page.
+const BOTH = ['sangh', 'society'];
 const PAGES = {
-  dashboard: { Icon: LayoutDashboard, C: Dashboard, roles: ['admin', 'supervisor', 'accountant'], g: 'daily' },
-  receipt: { Icon: Milk, C: Receipt, roles: ['admin', 'supervisor'], g: 'daily' },
-  routes: { Icon: Truck, C: RoutesPage, roles: ['admin', 'supervisor'], g: 'daily' },
-  billing: { Icon: ReceiptText, C: Billing, roles: ['admin', 'accountant'], g: 'money' },
-  deductions: { Icon: Scissors, C: Deductions, roles: ['admin', 'accountant'], g: 'money' },
-  feed: { Icon: Wheat, C: Feed, roles: ['admin', 'accountant'], g: 'money' },
-  loans: { Icon: Landmark, C: Loans, roles: ['admin', 'accountant'], g: 'money' },
-  societies: { Icon: Building2, C: Societies, roles: ['admin', 'supervisor', 'accountant'], g: 'masters' },
-  rates: { Icon: TrendingUp, C: Rates, roles: ['admin'], g: 'masters' },
-  reports: { Icon: FileBarChart, C: Reports, roles: ['admin', 'supervisor', 'accountant'], g: 'more' },
-  notices: { Icon: Megaphone, C: Notices, roles: ['admin', 'supervisor'], g: 'more' },
-  settings: { Icon: SettingsIcon, C: Settings, roles: ['admin'], g: 'more' },
+  dashboard: { Icon: LayoutDashboard, C: Dashboard, roles: ['admin', 'supervisor', 'accountant'], g: 'daily', m: BOTH },
+  receipt: { Icon: Milk, C: Receipt, roles: ['admin', 'supervisor'], g: 'daily', m: BOTH },
+  sales: { Icon: ShoppingCart, C: Sales, roles: ['admin', 'supervisor', 'accountant'], g: 'daily', m: ['society'] },
+  routes: { Icon: Truck, C: RoutesPage, roles: ['admin', 'supervisor'], g: 'daily', m: ['sangh'] },
+  billing: { Icon: ReceiptText, C: Billing, roles: ['admin', 'accountant'], g: 'money', m: BOTH },
+  deductions: { Icon: Scissors, C: Deductions, roles: ['admin', 'accountant'], g: 'money', m: BOTH, view: 'one' },
+  kapat: { Icon: ListChecks, C: Deductions, roles: ['admin', 'accountant'], g: 'money', m: BOTH, view: 'kapat' },
+  feedSales: { Icon: ShoppingBag, C: Feed, roles: ['admin', 'accountant', 'supervisor'], g: 'money', m: BOTH, view: 'sales' },
+  feed: { Icon: Wheat, C: Feed, roles: ['admin', 'accountant'], g: 'money', m: BOTH, view: 'stock' },
+  loans: { Icon: Landmark, C: Loans, roles: ['admin', 'accountant'], g: 'money', m: BOTH },
+  societies: { Icon: Building2, C: Societies, roles: ['admin', 'supervisor', 'accountant'], g: 'masters', m: BOTH },
+  customers: { Icon: Contact, C: Customers, roles: ['admin', 'supervisor', 'accountant'], g: 'masters', m: ['society'] },
+  employees: { Icon: UserCog, C: Employees, roles: ['admin', 'accountant'], g: 'masters', m: ['society'] },
+  rates: { Icon: TrendingUp, C: Rates, roles: ['admin'], g: 'masters', m: BOTH },
+  sanghs: { Icon: Factory, C: Sanghs, roles: ['admin'], g: 'masters', m: ['society'] },
+  reports: { Icon: FileBarChart, C: Reports, roles: ['admin', 'supervisor', 'accountant'], g: 'more', m: BOTH },
+  fda: { Icon: FlaskConical, C: Fda, roles: ['admin', 'supervisor'], g: 'more', m: BOTH },
+  notices: { Icon: Megaphone, C: Notices, roles: ['admin', 'supervisor'], g: 'more', m: BOTH },
+  users: { Icon: KeyRound, C: UsersPage, roles: ['admin'], g: 'more', m: BOTH },
+  messages: { Icon: MessageSquare, C: Messages, roles: ['admin', 'accountant'], g: 'more', m: BOTH },
+  trash: { Icon: Trash2, C: Trash, roles: ['admin'], g: 'more', m: BOTH },
+  settings: { Icon: SettingsIcon, C: Settings, roles: ['admin'], g: 'more', m: BOTH },
 };
 const GROUPS = { daily: ['दैनंदिन', 'Daily work'], money: ['पैसा', 'Money'], masters: ['मास्टर', 'Masters'], more: ['इतर', 'More'] };
 const ROLE_ICONS = { admin: Building2, supervisor: Truck, accountant: Calculator, secretary: Home };
@@ -56,7 +77,7 @@ function useTheme() {
   return [theme, () => setTheme((x) => (x === 'dark' ? 'light' : 'dark'))];
 }
 
-function Login({ data, onLogin, lang, setLang, goHome }) {
+function Login({ data, onLogin, lang, setLang, goHome, mode }) {
   const t = useT();
   const en = lang === 'en';
   const [role, setRole] = useState('admin');
@@ -68,11 +89,12 @@ function Login({ data, onLogin, lang, setLang, goHome }) {
     const s = data.settings;
     if (role === 'secretary') {
       const soc = data.societies.find((x) => x.code === code.trim());
-      if (soc && soc.pin === pin) return onLogin({ role, society_id: soc.id, name: soc.name });
+      if (soc && soc.pin === pin && soc.passbook === false) return setErr(en ? 'Passbook login is turned off for this code' : 'या कोडसाठी पासबुक लॉगिन बंद आहे');
+      if (soc && soc.pin === pin) return onLogin({ role, society_id: soc.id, name: soc.name, mode });
       return setErr(en ? 'Wrong society code or PIN' : 'संस्था कोड किंवा पिन चुकीचा');
     }
     const ok = { admin: s.admin_pin, supervisor: s.supervisor_pin, accountant: s.accountant_pin }[role];
-    if (pin === ok) return onLogin({ role, name: t(role) });
+    if (pin === ok) return onLogin({ role, name: t(role), mode });
     setErr(en ? 'Wrong PIN' : 'पिन चुकीचा');
   };
   return (
@@ -88,7 +110,15 @@ function Login({ data, onLogin, lang, setLang, goHome }) {
       <div className="login-side">
         <motion.form className="login-card" onSubmit={submit} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, ease: [0.22, 1, 0.36, 1] }}>
           <div className="brand-big"><Logo size={56} /><div><h1><b>DudhSetu</b> <span>दूधसेतू</span></h1><p>{t('appTag')}</p></div></div>
-          <div className="sangh-name">{en ? data.settings.sangh_name : data.settings.sangh_name_mr}</div>
+          <div className="mode-pick" data-keep role="radiogroup" aria-label={en ? 'Who is using it' : 'कोणासाठी'}>
+            {[['sangh', Factory, t('modeSangh'), en ? 'Collects from societies' : 'संस्थांकडून दूध'], ['society', Milk, t('modeSociety'), en ? 'Collects from farmers' : 'सभासदांकडून दूध']].map(([m, I, l, s2]) => (
+              <button type="button" role="radio" aria-checked={mode === m} key={m} className={'mode-opt' + (mode === m ? ' on' : '')} onClick={() => { if (mode !== m) setMode(m); }}>
+                {mode === m && <motion.span layoutId="mode-pill" className="mode-pill" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+                <I /><span><b>{l}</b><small>{s2}</small></span>
+              </button>
+            ))}
+          </div>
+          <div className="sangh-name" data-keep>{en ? data.settings.sangh_name : data.settings.sangh_name_mr}</div>
           <Seg options={[{ value: 'mr', label: 'मराठी' }, { value: 'en', label: 'English' }]} value={lang} onChange={setLang} />
           <label className="field wide"><span>{t('role')}</span>
             <div className="role-grid">
@@ -98,11 +128,11 @@ function Login({ data, onLogin, lang, setLang, goHome }) {
               })}
             </div>
           </label>
-          {role === 'secretary' && <label className="field wide"><span>{t('society')} कोड / code</span><input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="101" /></label>}
+          {role === 'secretary' && <label className="field wide"><span>{t('society')} कोड / code</span><input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder={mode === 'society' ? '1' : '101'} /></label>}
           <label className="field wide"><span>{t('pin')}</span><input type="password" inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" /></label>
           {err && <div className="err">{err}</div>}
           <button className="btn primary big wide">{t('login')} <ArrowRight /></button>
-          <p className="hint">Demo PIN: admin 1234 · supervisor 2222 · accountant 3333 · society 101 / PIN 1000</p>
+          <p className="hint" data-keep>{mode === 'society' ? 'Demo PIN: admin 1234 · staff 2222 · accountant 3333 · member 1 / PIN 2000' : 'Demo PIN: admin 1234 · supervisor 2222 · accountant 3333 · society 101 / PIN 1000'}</p>
         </motion.form>
       </div>
     </div>
@@ -111,10 +141,11 @@ function Login({ data, onLogin, lang, setLang, goHome }) {
 
 export default function App() {
   const [data, update] = useStore();
+  const mode = getMode();
   const [lang, setLangState] = useState(data.settings.lang || 'mr');
   const setLang = (l) => { setLangState(l); update((d) => { d.settings.lang = l; }); };
   const [theme, toggleTheme] = useTheme();
-  const [user, setUser] = useState(() => { try { return JSON.parse(sessionStorage.getItem('ds_user')); } catch { return null; } });
+  const [user, setUser] = useState(() => { try { const u = JSON.parse(sessionStorage.getItem('ds_user')); return u && (u.mode || 'sangh') === getMode() ? u : null; } catch { return null; } });
   const readHash = () => location.hash.slice(1);
   const [hash, setHash] = useState(readHash);
   const [menu, setMenu] = useState(false);
@@ -132,7 +163,7 @@ export default function App() {
   };
   const logout = () => { try { sessionStorage.removeItem('ds_user'); } catch { /* ignore */ } setUser(null); history.replaceState(null, '', '#login'); setHash('login'); };
 
-  const wrap = (node) => <LangCtx.Provider value={lang}><Ambient />{node}<InstallPrompt /><Toaster /><ConfirmHost /></LangCtx.Provider>;
+  const wrap = (node) => <LangCtx.Provider value={lang}><ModeCtx.Provider value={mode}><Ambient />{node}<InstallPrompt /><Toaster /><ConfirmHost /></ModeCtx.Provider></LangCtx.Provider>;
 
   if (!user) {
     // Installed app (Android/iOS) opens straight to login; the website shows the landing page first.
@@ -141,19 +172,19 @@ export default function App() {
       return <LangCtx.Provider value={lang}><Suspense fallback={<div className="landing-loading"><Logo size={64} /></div>}>
         <Landing lang={lang} setLang={setLang} theme={theme} toggleTheme={toggleTheme} onOpenApp={() => go('login')} /></Suspense><Toaster /></LangCtx.Provider>;
     }
-    return wrap(<Login data={data} onLogin={login} lang={lang} setLang={setLang} goHome={() => go('home')} />);
+    return wrap(<Login key={mode} mode={mode} data={data} onLogin={login} lang={lang} setLang={setLang} goHome={() => go('home')} />);
   }
   const shellProps = { lang, setLang, user, logout, data, theme, toggleTheme };
-  if (user.role === 'secretary') return wrap(<Shell {...shellProps} title={['पासबुक', 'Passbook']}><Passbook data={data} user={user} /></Shell>);
+  if (user.role === 'secretary') return wrap(<Shell {...shellProps} title={mode === 'society' ? ['सभासद पासबुक', 'Member passbook'] : ['पासबुक', 'Passbook']}><Passbook data={data} user={user} /></Shell>);
 
-  const allowed = Object.keys(PAGES).filter((k) => PAGES[k].roles.includes(user.role));
+  const allowed = Object.keys(PAGES).filter((k) => PAGES[k].roles.includes(user.role) && PAGES[k].m.includes(mode));
   const cur = allowed.includes(hash) ? hash : allowed[0];
   const P = PAGES[cur].C;
   return wrap(
     <Shell {...shellProps} nav={{ allowed, cur, go, menu, setMenu }}>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={cur} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: .25, ease: [0.22, 1, 0.36, 1] }}>
-          <P data={data} update={update} user={user} go={go} allowed={allowed} />
+          <P data={data} update={update} user={user} go={go} allowed={allowed} view={PAGES[cur].view} />
         </motion.div>
       </AnimatePresence>
     </Shell>,

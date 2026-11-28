@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useT, LangCtx } from '../i18n.js';
 import { MessageCircle, Eye, Printer, Landmark, Check, RefreshCw } from 'lucide-react';
 import { Card, Field, Modal, Badge, toast, Empty, ask } from '../ui.jsx';
-import { buildBill, uid, today, addDays, inr, ltr, round2, downloadCSV, waLink, audit } from '../store.js';
+import { buildBill, uid, today, addDays, inr, ltr, round2, downloadCSV, waLink, audit, logMsg } from '../store.js';
 
 // Default cycles: 1-10, 11-20, 21-end of month (10-day) or 1-15 / 16-end (15-day) or monthly
 export function cycleFor(dateStr, days) {
@@ -41,7 +41,7 @@ export default function Billing({ data, update, user }) {
         const id = uid();
         d.bills.push({ ...b, id, created_at: new Date().toISOString(), paid: false });
         b.lines.forEach((l) => {
-          if (l.kind === 'feed' || l.kind === 'loan') d.recoveries.push({ id: uid(), bill_id: id, society_id: s.id, kind: l.kind, loan_id: l.loan_id || null, amount: l.amount, date: end });
+          if (l.kind === 'feed' || l.kind === 'loan' || l.kind === 'sale') d.recoveries.push({ id: uid(), bill_id: id, society_id: s.id, kind: l.kind, loan_id: l.loan_id || null, sale_id: l.sale_id || null, amount: l.amount, date: end });
         });
       });
       d.loans.forEach((l) => { const rec = d.recoveries.filter((r) => r.loan_id === l.id).reduce((a, r) => a + r.amount, 0); l.status = rec >= l.amount - 0.01 ? 'completed' : 'active'; });
@@ -79,7 +79,7 @@ export default function Billing({ data, update, user }) {
           <button className="btn" onClick={() => window.print()}><Printer /> {t('print')}</button>
         </>}>
         {shown.length ? <div className="tbl-wrap"><table className="tbl">
-          <thead><tr><th>{t('society')}</th><th className="r">{t('litres')}</th><th className="r hide-sm">{t('fat')} 🐄/🐃</th><th className="r">{t('gross')}</th><th className="r hide-sm">{t('bonus')}</th><th className="r">{t('deductions')}</th><th className="r">{t('net')}</th><th></th></tr></thead>
+          <thead><tr><th>{t('society')}</th><th className="r">{t('litres')}</th><th className="r hide-sm">{t('fat')} {t('cow')}/{t('buffalo')}</th><th className="r">{t('gross')}</th><th className="r hide-sm">{t('bonus')}</th><th className="r">{t('deductions')}</th><th className="r">{t('net')}</th><th></th></tr></thead>
           <tbody>{shown.map((b) => (
             <tr key={b.society_id}>
               <td><b>{b.society_code}</b> <span className="hide-sm">{b.society_name}</span></td>
@@ -97,13 +97,13 @@ export default function Billing({ data, update, user }) {
       </Card>
       {view && (
         <Modal title={`${view.society_code} ${view.society_name}`} onClose={() => setView(null)}
-          footer={<><a className="btn" target="_blank" rel="noreferrer" href={waLink(data.societies.find((s) => s.id === view.society_id)?.phone, billText(view))}><MessageCircle /> {t('share')}</a><button className="btn primary" onClick={() => window.print()}><Printer /> {t('print')}</button></>}>
+          footer={<><a className="btn" target="_blank" rel="noreferrer" href={waLink(data.societies.find((s) => s.id === view.society_id)?.phone, billText(view))} onClick={() => update((d) => logMsg(d, { to: `${view.society_code} ${view.society_name}`, phone: data.societies.find((s) => s.id === view.society_id)?.phone, kind: 'bill', text: billText(view) }))}><MessageCircle /> {t('share')}</a><button className="btn primary" onClick={() => window.print()}><Printer /> {t('print')}</button></>}>
           <div className="bill print-area">
             <div className="bill-h"><b>{data.settings.sangh_name_mr}</b><div>{data.settings.sangh_name} · {data.settings.address}</div>
               <div>{lang === 'en' ? 'Society milk bill' : 'संस्था दूध बिल'} · {t('period')} {view.start} → {view.end}</div></div>
             <div className="kv"><span>{t('society')}</span><b>{view.society_code} {view.society_name}</b></div>
-            <div className="kv"><span>🐄 {t('cow')} L · {t('fat')}/{t('snf')}</span><b>{ltr(view.cow_litres)} · {view.avg_fat_cow}/{view.avg_snf_cow}</b></div>
-            <div className="kv"><span>🐃 {t('buffalo')} L · {t('fat')}/{t('snf')}</span><b>{ltr(view.buffalo_litres)} · {view.avg_fat_buf}/{view.avg_snf_buf}</b></div>
+            <div className="kv"><span>{t('cow')} L · {t('fat')}/{t('snf')}</span><b>{ltr(view.cow_litres)} · {view.avg_fat_cow}/{view.avg_snf_cow}</b></div>
+            <div className="kv"><span>{t('buffalo')} L · {t('fat')}/{t('snf')}</span><b>{ltr(view.buffalo_litres)} · {view.avg_fat_buf}/{view.avg_snf_buf}</b></div>
             <div className="kv"><span>{t('gross')}</span><b>{inr(view.gross)}</b></div>
             <div className="kv"><span>{t('bonus')} (₹{data.settings.bonus_per_litre}/L)</span><b>+{inr(view.bonus)}</b></div>
             {view.lines.map((l, i) => <div className="kv" key={i}><span>{l.label}</span><b>-{inr(l.amount)}</b></div>)}

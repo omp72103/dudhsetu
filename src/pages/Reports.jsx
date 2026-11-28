@@ -21,12 +21,12 @@ export default function Reports({ data }) {
     if (tab === 'daily') {
       const rows = data.receipts.filter((r) => r.date === date && r.shift === shift)
         .sort((a, b) => (rname(a.route_id) + soc(a.society_id).code).localeCompare(rname(b.route_id) + soc(b.society_id).code, undefined, { numeric: true }))
-        .map((r) => ({ [t('route')]: rname(r.route_id), Code: soc(r.society_id).code, [t('society')]: soc(r.society_id).name, '🐄/🐃': t(r.animal), [t('cans')]: r.cans, L: r.qty, [t('fat')]: r.fat, [t('snf')]: r.snf, [t('rate')]: r.rate, [t('amount')]: r.amount, [t('reason')]: r.rejected ? t('rejected') + ': ' + r.reason : '' }));
+        .map((r) => ({ [t('route')]: rname(r.route_id), Code: soc(r.society_id).code, [t('society')]: soc(r.society_id).name, [t('cow') + '/' + t('buffalo')]: t(r.animal), [t('cans')]: r.cans, L: r.qty, [t('fat')]: r.fat, [t('snf')]: r.snf, [t('rate')]: r.rate, [t('amount')]: r.amount, [t('reason')]: r.rejected ? t('rejected') + ': ' + r.reason : '' }));
       return { rows, sum: [t('total'), '', '', '', rows.reduce((a, r) => a + (r[t('cans')] || 0), 0), round2(rows.reduce((a, r) => a + (r[t('reason')] ? 0 : r.L), 0)), '', '', '', round2(rows.reduce((a, r) => a + r[t('amount')], 0)), ''] };
     }
     if (tab === 'ledger') {
       const rows = data.receipts.filter((r) => r.society_id === sid && inRange(r)).sort((a, b) => (a.date + a.shift).localeCompare(b.date + b.shift))
-        .map((r) => ({ [t('date')]: r.date, [t('shift')]: t(r.shift), '🐄/🐃': t(r.animal), L: r.qty, [t('fat')]: r.fat, [t('snf')]: r.snf, [t('rate')]: r.rate, [t('amount')]: r.amount, [t('reason')]: r.rejected ? r.reason : '' }));
+        .map((r) => ({ [t('date')]: r.date, [t('shift')]: t(r.shift), [t('cow') + '/' + t('buffalo')]: t(r.animal), L: r.qty, [t('fat')]: r.fat, [t('snf')]: r.snf, [t('rate')]: r.rate, [t('amount')]: r.amount, [t('reason')]: r.rejected ? r.reason : '' }));
       return { rows, sum: [t('total'), '', '', round2(rows.reduce((a, r) => a + (r[t('reason')] ? 0 : r.L), 0)), '', '', '', round2(rows.reduce((a, r) => a + r[t('amount')], 0)), ''] };
     }
     if (tab === 'quality') {
