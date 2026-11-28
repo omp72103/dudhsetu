@@ -38,7 +38,7 @@ const EXTRA = {
   sales: ['दूध विक्री', 'Milk sales'], customers: ['ग्राहक', 'Customers'], employees: ['कर्मचारी', 'Employees'], sanghs: ['संघ व संघ दर', 'Sangh & sangh rates'],
   kapat: ['कपात नियम', 'Kapat rules'], feedSales: ['पशुखाद्य विक्री', 'Feed sales'], fda: ['FDA गुणवत्ता अहवाल', 'FDA quality report'],
   users: ['वापरकर्ते व पासबुक', 'Users & passbook logins'], messages: ['संदेश इतिहास', 'Message history'], trash: ['हटवलेल्या नोंदी', 'Deleted records'],
-  modeSangh: ['दूध संघ', 'Milk union (sangh)'], modeSociety: ['दूध संस्था / डेअरी', 'Dairy society'],
+  modeSangh: ['दूध संघ', 'Milk union'], modeSociety: ['दूध संस्था', 'Dairy society'],
 };
 Object.assign(D, EXTRA);
 export const ModeCtx = createContext('sangh');

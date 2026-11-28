@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useT, LangCtx } from '../i18n.js';
-import { Pencil, Trash2, MessageCircle, Check, Ban, Scale, FlaskConical } from 'lucide-react';
-import { Card, Field, Num, Seg, SocietyPicker, Badge, Modal, toast, Empty, ask } from '../ui.jsx';
+import { Pencil, Trash2, MessageCircle, Check, Ban, Scale, FlaskConical, CornerDownLeft, ArrowUpDown, History, RotateCcw, ChevronDown } from 'lucide-react';
+import { Card, Field, Num, Seg, Badge, Modal, toast, Empty, ask } from '../ui.jsx';
 import { today, currentShift, activeRateChart, calcRate, snfFromDegree, qualityStatus, round2, ltr, inr, uid, audit, waLink, trashItem, logMsg } from '../store.js';
 
 const blank = { qty: '', fat: '', snf: '', degree: '', cans: '', temp: '' };
@@ -18,14 +19,22 @@ export default function Receipt({ data, update, user }) {
   const [reason, setReason] = useState('');
   const [editing, setEditing] = useState(null);
   const [serial, setSerial] = useState(null);
+  const [code, setCode] = useState('');
+  const [more, setMore] = useState(false);
+  const touchedAnimal = useRef(false);
   const qtyRef = useRef();
+  // Move the cursor immediately (fast typists and scanners type ahead); retry once the field is enabled.
+  const focus = (id) => {
+    const go = () => { const el = document.getElementById(id); if (el && !el.disabled) { el.focus(); el.select?.(); return true; } return false; };
+    if (!go()) requestAnimationFrame(() => { if (!go()) setTimeout(go, 60); });
+  };
   // "+" button (bottom bar / desktop) → a fresh entry for the current shift, cursor in the society box
   useEffect(() => {
     const fresh = () => {
       window.__dsNewEntry = false;
-      setEditing(null); setF(blank); setSid(''); setDate(today()); setShift(currentShift()); setRejectOpen(false);
+      setEditing(null); setF(blank); setSid(''); setCode(''); setDate(today()); setShift(currentShift()); setRejectOpen(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      setTimeout(() => document.querySelector('.picker input')?.focus(), 180);
+      setTimeout(() => { const el = document.getElementById('code-input'); if (el) { el.focus(); el.select(); } }, 180);
     };
     if (window.__dsNewEntry) fresh();
     window.addEventListener('ds:new-entry', fresh);
@@ -46,10 +55,54 @@ export default function Receipt({ data, update, user }) {
   const doneIds = new Set(rows.map((r) => r.society_id));
   const pending = data.societies.filter((x) => x.active !== false && !doneIds.has(x.id));
 
+  // ---- Dudh Dairy style fast entry ----
+  // FAT/SNF auto-decimal: "45" → 4.5; a leading 1 stays whole ("12" → 12, high buffalo FAT); max one decimal.
+  const fmtFS = (raw) => {
+    const c = String(raw ?? '').replace(/[^\d.]/g, ''); if (!c) return '';
+    if (c.includes('.')) { const [w, d] = c.split('.'); return `${w.slice(0, 2)}.${(d || '').slice(0, 1)}`; }
+    if (c.length === 1) return c; return c[0] === '1' ? c.slice(0, 2) : `${c[0]}.${c[1]}`;
+  };
+  const decimal = (v) => /^\d*\.?\d{0,2}$/.test(v);
+  const matches = useMemo(() => {
+    const q = code.trim().toLowerCase(); if (!q || soc) return [];
+    return data.societies.filter((x) => x.active !== false && (x.code.startsWith(q) || x.name.toLowerCase().includes(q))).slice(0, 6);
+  }, [code, soc, data.societies]);
+  const existing = (memberId, an = animal, d = date, sh = shift) => data.receipts.find((r) => r.society_id === memberId && r.date === d && r.shift === sh && r.animal === an);
+  const prevShift = useMemo(() => soc && data.receipts.filter((r) => r.society_id === soc.id && r.animal === animal && !r.rejected && (r.date < date || (r.date === date && r.shift === 'morning' && shift === 'evening')))
+    .sort((a, b) => (a.date === b.date ? (a.shift < b.shift ? 1 : -1) : a.date < b.date ? 1 : -1))[0], [soc, animal, date, shift, data.receipts]);
+  // Pick a member: default the milk type, and if they already gave milk this shift, open that entry for editing.
+  const choose = (m, focusNext = true) => { flushSync(() => chooseNow(m, false)); if (focusNext) focus('qty-input'); };
+  const chooseNow = (m, focusNext) => {
+    let an = animal;
+    if (!touchedAnimal.current) { an = m.cow === false && m.buffalo ? 'buffalo' : 'cow'; setAnimal(an); }
+    setSid(m.id); setCode(m.code);
+    const ex = existing(m.id, an);
+    if (ex) { setEditing(ex); setF({ qty: String(ex.qty), fat: String(ex.fat), snf: String(ex.snf), degree: ex.degree ? String(ex.degree) : '', cans: ex.cans, temp: ex.temp || '' }); }
+    else if (editing) { setEditing(null); setF(blank); }
+    if (focusNext) setTimeout(() => focus('qty-input'), 0);
+  };
+  const onCode = (v) => {
+    setCode(v); touchedAnimal.current = false;
+    if (sid) { setSid(''); if (editing) { setEditing(null); setF(blank); } }
+    const exact = data.societies.find((x) => x.code === v.trim() && x.active !== false);
+    if (exact) chooseNow(exact, false);
+  };
+  const flip = () => { if (!soc) return; touchedAnimal.current = true; const an = animal === 'cow' ? 'buffalo' : 'cow'; setAnimal(an); const ex = existing(soc.id, an); if (ex) { setEditing(ex); setF({ qty: String(ex.qty), fat: String(ex.fat), snf: String(ex.snf), degree: ex.degree ? String(ex.degree) : '', cans: ex.cans, temp: ex.temp || '' }); } else if (editing && editing.society_id === soc.id) { setEditing(null); setF(blank); } };
+  const resetEntry = () => { flushSync(() => { setF(blank); setEditing(null); setSid(''); setCode(''); setRejectOpen(false); setReason(''); }); touchedAnimal.current = false; focus('code-input'); };
+  const beep = () => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); const o = a.createOscillator(); const g = a.createGain(); o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.12); } catch { /* no audio */ } if (navigator.vibrate) navigator.vibrate(30); };
+  const keyNav = (e, next) => {
+    if (e.key === 'Enter') { e.preventDefault(); if (next === 'save') save(false); else focus(next); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); flip(); }
+    if (e.key === 'Escape') { e.preventDefault(); resetEntry(); }
+  };
+  useEffect(() => { if (matchMedia('(hover: hover)').matches && !window.__dsNewEntry) focus('code-input'); }, []);
+
   const valid = sid && Number(f.qty) > 0 && Number(f.fat) > 0 && (snf > 0);
   const save = (rejected = false) => {
-    if (!sid || !(Number(f.qty) > 0)) return toast(lang === 'en' ? 'Select society and enter litres' : 'संस्था निवडा व लिटर टाका');
-    if (!rejected && !valid) return toast(lang === 'en' ? 'Enter FAT and SNF' : 'फॅट व एस.एन.एफ टाका');
+    if (!sid) { focus('code-input'); return toast(lang === 'en' ? 'Enter society code' : 'संस्था कोड टाका'); }
+    if (!(Number(f.qty) > 0)) { focus('qty-input'); return toast(lang === 'en' ? 'Enter litres' : 'लिटर टाका'); }
+    if (!rejected && !(Number(f.fat) > 0)) { focus('fat-input'); return toast(lang === 'en' ? 'Enter FAT' : 'फॅट टाका'); }
+    if (!rejected && !(snf > 0)) { focus(s.use_degree ? 'degree-input' : 'snf-input'); return toast(lang === 'en' ? (s.use_degree ? 'Enter degree' : 'Enter SNF') : (s.use_degree ? 'डिग्री टाका' : 'एस.एन.एफ टाका')); }
     const rec = {
       id: editing?.id || uid(), date, shift, society_id: sid, route_id: soc.route_id, animal,
       cans: Number(f.cans) || Math.ceil(Number(f.qty) / 40), qty: round2(f.qty), fat: round2(f.fat || 0), snf: round2(snf), degree: f.degree ? Number(f.degree) : null,
@@ -63,14 +116,14 @@ export default function Receipt({ data, update, user }) {
         d.receipts[i] = rec;
       } else d.receipts.push(rec);
     });
-    toast(rejected ? `${t('rejected')}: ${soc.code}` : `${t('saved')} ${soc.code} · ${ltr(rec.qty)} L · ${inr(rec.amount)}`);
-    setF(blank); setEditing(null); setRejectOpen(false); setReason('');
-    setSid(''); setTimeout(() => document.querySelector('.picker input')?.focus(), 50);
+    toast(rejected ? `${t('rejected')}: ${soc.code}` : `${editing ? (lang === 'en' ? 'Updated' : 'बदलले') : t('saved')} ${soc.code} · ${ltr(rec.qty)} L · ${inr(rec.amount)}`);
+    beep(); resetEntry();
   };
   const startEdit = (r) => {
-    setEditing(r); setDate(r.date); setShift(r.shift); setAnimal(r.animal); setSid(r.society_id);
-    setF({ qty: r.qty, fat: r.fat, snf: r.snf, degree: r.degree || '', cans: r.cans, temp: r.temp || '' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setEditing(r); setDate(r.date); setShift(r.shift); setAnimal(r.animal); setSid(r.society_id); touchedAnimal.current = true;
+    setCode(data.societies.find((x) => x.id === r.society_id)?.code || '');
+    setF({ qty: String(r.qty), fat: String(r.fat), snf: String(r.snf), degree: r.degree ? String(r.degree) : '', cans: r.cans, temp: r.temp || '' });
+    window.scrollTo({ top: 0, behavior: 'smooth' }); focus('qty-input');
   };
   const remove = async (r) => {
     if (!await ask(lang === 'en' ? 'Delete this entry?' : 'ही नोंद काढायची?')) return;
@@ -118,16 +171,43 @@ export default function Receipt({ data, update, user }) {
           <Field label={t('date')}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label={t('shift')}><Seg options={[{ value: 'morning', label: t('morning') }, { value: 'evening', label: t('evening') }]} value={shift} onChange={setShift} /></Field>
         </div>
-        <Seg big options={[{ value: 'cow', label: t('cow'), cls: 'cow' }, { value: 'buffalo', label: t('buffalo'), cls: 'buf' }]} value={animal} onChange={setAnimal} />
-        <Field label={t('society')} wide><SocietyPicker societies={data.societies} value={sid} onChange={(v) => { setSid(v); setTimeout(() => qtyRef.current?.focus(), 30); }} autoFocus /></Field>
-        <div className="entry-grid">
-          <Field label={t('qty')}><Num ref={qtyRef} value={f.qty} onChange={(v) => setF({ ...f, qty: v })} className="xl" /></Field>
-          <Field label={t('fat')}><Num value={f.fat} step="0.1" onChange={(v) => setF({ ...f, fat: v })} className="xl" /></Field>
-          {s.use_degree
-            ? <Field label={t('degree')}><Num value={f.degree} step="0.5" onChange={(v) => setF({ ...f, degree: v })} className="xl" /></Field>
-            : <Field label={t('snf')}><Num value={f.snf} step="0.1" onChange={(v) => setF({ ...f, snf: v })} className="xl" /></Field>}
-          <Field label={t('cans')}><Num value={f.cans} step="1" onChange={(v) => setF({ ...f, cans: v })} /></Field>
-          <Field label={t('temp')}><Num value={f.temp} step="0.5" onChange={(v) => setF({ ...f, temp: v })} /></Field>
+        <div className="fe" onKeyDown={(e) => { if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.tagName !== 'INPUT') { e.preventDefault(); flip(); } }}>
+          <div className="fe-row">
+            <label className="fe-f fe-code">
+              <span>{lang === 'en' ? 'Code' : 'कोड'} <em>{soc ? '✓' : `(${data.societies.filter((x) => x.active !== false).length})`}</em></span>
+              <input id="code-input" type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" value={code} placeholder={data.societies[0]?.code || '1'}
+                onChange={(e) => onCode(e.target.value)} onFocus={(e) => e.target.select()}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); const one = soc || (matches.length === 1 ? matches[0] : null); if (one) { if (!soc) choose(one); else focus('qty-input'); } else toast(lang === 'en' ? 'Code not found' : 'कोड सापडला नाही'); return; } keyNav(e, 'qty-input'); }} />
+            </label>
+            <div className={'fe-who' + (soc ? ' on' : code ? ' miss' : '')}>
+              {soc ? <><b>{soc.name}</b><small>{soc.village}{prevShift ? <> · <History size={12} /> {lang === 'en' ? 'Last' : 'मागील'}: {ltr(prevShift.qty)} L · {prevShift.fat}/{prevShift.snf}</> : ''}</small></>
+                : code ? <b>{lang === 'en' ? 'No exact code – pick below or keep typing' : 'अचूक कोड नाही – खालून निवडा'}</b> : <small>{lang === 'en' ? 'Type code or name' : 'कोड किंवा नाव टाका'}</small>}
+            </div>
+          </div>
+          {matches.length > 0 && <div className="fe-sug">{matches.map((m) => <button key={m.id} type="button" onClick={() => choose(m)}><b>{m.code}</b> {m.name}</button>)}</div>}
+          {editing && soc && <div className="fe-edit"><Pencil size={14} /> {lang === 'en' ? 'Entry already exists for this shift – you are editing it' : 'या पाळीची नोंद आधीच आहे – बदल करत आहात'}</div>}
+          <Seg big options={[{ value: 'cow', label: t('cow'), cls: 'cow' }, { value: 'buffalo', label: t('buffalo'), cls: 'buf' }]} value={animal} onChange={(v) => { if (v !== animal) flip(); if (!soc) setAnimal(v); }} />
+          <div className="fe-grid">
+            <label className="fe-f"><span>{lang === 'en' ? 'Litres' : 'लिटर'}</span>
+              <input id="qty-input" ref={qtyRef} type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={f.qty} placeholder="0.0" disabled={!soc}
+                onChange={(e) => decimal(e.target.value) && setF({ ...f, qty: e.target.value })} onFocus={(e) => e.target.select()} onKeyDown={(e) => keyNav(e, 'fat-input')} /></label>
+            <label className="fe-f"><span>{t('fat')}{prevShift && <em>{prevShift.fat}</em>}</span>
+              <input id="fat-input" type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={f.fat} placeholder="0.0" disabled={!soc}
+                onChange={(e) => setF({ ...f, fat: fmtFS(e.target.value) })} onFocus={(e) => e.target.select()} onKeyDown={(e) => keyNav(e, s.use_degree ? 'degree-input' : 'snf-input')} /></label>
+            {s.use_degree
+              ? <label className="fe-f"><span>{t('degree')}</span>
+                <input id="degree-input" type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" value={f.degree} placeholder="0.0" disabled={!soc}
+                  onChange={(e) => decimal(e.target.value) && setF({ ...f, degree: e.target.value })} onFocus={(e) => e.target.select()} onKeyDown={(e) => keyNav(e, 'save')} /></label>
+              : <label className="fe-f"><span>{t('snf')}{prevShift && <em>{prevShift.snf}</em>}</span>
+                <input id="snf-input" type="text" inputMode="decimal" enterKeyHint="done" autoComplete="off" value={f.snf} placeholder="0.0" disabled={!soc}
+                  onChange={(e) => setF({ ...f, snf: fmtFS(e.target.value) })} onFocus={(e) => e.target.select()} onKeyDown={(e) => keyNav(e, 'save')} /></label>}
+          </div>
+          <button type="button" className="fe-more" onClick={() => setMore(!more)} aria-expanded={more}><ChevronDown size={15} style={{ transform: more ? 'rotate(180deg)' : 'none' }} /> {lang === 'en' ? 'Cans & temperature' : 'कॅन व तापमान'}</button>
+          {more && <div className="entry-grid">
+            <Field label={t('cans')}><Num value={f.cans} step="1" onChange={(v) => setF({ ...f, cans: v })} /></Field>
+            <Field label={t('temp')}><Num value={f.temp} step="0.5" onChange={(v) => setF({ ...f, temp: v })} /></Field>
+          </div>}
+          <div className="fe-keys" aria-hidden="true"><span><CornerDownLeft size={13} /> {lang === 'en' ? 'Enter = next / save' : 'Enter = पुढे / जतन'}</span><span><ArrowUpDown size={13} /> {lang === 'en' ? 'cow / buffalo' : 'गाय / म्हैस'}</span><span><kbd>Esc</kbd> {lang === 'en' ? 'new entry' : 'नवीन नोंद'}</span></div>
         </div>
         <div className={'calc q-' + q}>
           <div><small>{t('rate')}</small><b>{chart ? inr(rate) : (lang === 'en' ? 'No rate chart' : 'दर पत्रक नाही')}</b></div>
@@ -136,9 +216,9 @@ export default function Receipt({ data, update, user }) {
           {s.use_degree && snf > 0 && <div><small>{t('snf')}</small><b>{snf}</b></div>}
         </div>
         <div className="row gap wrap">
-          <button className="btn primary big grow" onClick={() => save(false)}><Check /> {t('save')}</button>
+          <button id="save-btn" className="btn primary big grow" onClick={() => save(false)}><Check /> {editing ? (lang === 'en' ? 'Update' : 'बदल जतन करा') : t('save')}</button>
           <button className="btn danger big" onClick={() => setRejectOpen(true)}><Ban /> {t('reject')}</button>
-          {editing && <button className="btn big" onClick={() => { setEditing(null); setF(blank); setSid(''); }}>{t('cancel')}</button>}
+          {(editing || soc) && <button className="btn big" onClick={resetEntry}><RotateCcw /> {editing ? t('cancel') : (lang === 'en' ? 'Clear' : 'साफ करा')}</button>}
         </div>
       </Card>
 
@@ -165,7 +245,7 @@ export default function Receipt({ data, update, user }) {
           ) : <Empty />}
         </Card>
         <Card title={`${t('pending')} · ${pending.length}`}>
-          {pending.length ? <div className="chips">{pending.map((p) => <button key={p.id} className="chip" onClick={() => { setSid(p.id); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => qtyRef.current?.focus(), 300); }}>{p.code} {p.name}</button>)}</div>
+          {pending.length ? <div className="chips">{pending.map((p) => <button key={p.id} className="chip" onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); touchedAnimal.current = false; choose(p); }}>{p.code} {p.name}</button>)}</div>
             : <Empty text={lang === 'en' ? 'All societies done ✓' : 'सर्व संस्था पूर्ण ✓'} />}
         </Card>
       </div>
