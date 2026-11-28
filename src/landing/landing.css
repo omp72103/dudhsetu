@@ -1,7 +1,7 @@
 /* DudhSetu landing — editorial layout, studio 3D, scroll-driven motion */
 .lp { --lp-bg: #f5f8f7; --lp-card: #ffffff; --lp-ink: #0c2229; --lp-ink2: #536b73; --lp-line: rgba(12,34,41,.09); --lp-teal: #0d9488; background: var(--lp-bg); color: var(--lp-ink); overflow-x: clip; font-family: var(--font); }
 :root[data-theme="dark"] .lp { --lp-bg: #071a20; --lp-card: #0d262e; --lp-ink: #e7f3f2; --lp-ink2: #93adb3; --lp-line: rgba(160,210,218,.12); }
-.landing-loading { min-height: 100vh; display: grid; place-items: center; background: #04313a; animation: pulse 1.2s ease-in-out infinite; }
+.landing-loading { min-height: 100vh; background: radial-gradient(120% 90% at 50% 42%, #0c5c63 0%, #063b44 48%, #03222a 100%); }
 @keyframes pulse { 50% { opacity: .6; } }
 .lp-topbar { position: fixed; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, #14b8a6, #0ea5e9); transform-origin: 0 50%; z-index: 60; }
 .lp-cursor { position: fixed; left: 0; top: 0; width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; pointer-events: none; z-index: 1; background: radial-gradient(circle, rgba(45,212,191,.10), transparent 62%); mix-blend-mode: normal; }

@@ -154,6 +154,9 @@ export default function App() {
   useEffect(() => { const f = () => { setHash(readHash()); window.scrollTo(0, 0); }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f); }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useNativeBackButton();
+  // The intro loader lifts once the landing's 3D scene is ready; every other screen finishes it right away.
+  const landingRoute = !user && hash !== 'login' && !isStandalone();
+  useEffect(() => { if (!landingRoute) window.__boot?.done(600); }, [landingRoute]);
   useBackClose(menu, () => setMenu(false));
 
   const login = (u) => {
@@ -169,7 +172,7 @@ export default function App() {
     // Installed app (Android/iOS) opens straight to login; the website shows the landing page first.
     const showLanding = hash !== 'login' && !isStandalone();
     if (showLanding) {
-      return <LangCtx.Provider value={lang}><Suspense fallback={<div className="landing-loading"><Logo size={64} /></div>}>
+      return <LangCtx.Provider value={lang}><Suspense fallback={<div className="landing-loading" />}>
         <Landing lang={lang} setLang={setLang} theme={theme} toggleTheme={toggleTheme} onOpenApp={() => go('login')} /></Suspense><Toaster /></LangCtx.Provider>;
     }
     return wrap(<Login key={mode} mode={mode} data={data} onLogin={login} lang={lang} setLang={setLang} goHome={() => go('home')} />);

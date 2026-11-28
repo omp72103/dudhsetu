@@ -76,7 +76,7 @@ function Nav({ en, setLang, theme, toggleTheme, onOpenApp }) {
   );
 }
 
-function Hero({ en, onOpenApp }) {
+function Hero({ en, onOpenApp, revealed }) {
   const ref = useRef(null); const canvas = useRef(null); const scene = useRef(null);
   // Pinned for the length of the pour: progress 0 → 1 drives the 3D scene and the overlays
   const { scrollYProgress: p } = useScroll({ target: ref, offset: ['start start', 'end end'] });
@@ -87,7 +87,11 @@ function Hero({ en, onOpenApp }) {
   const scale = useTransform(p, [0.86, 1], [1, 0.95]);
   const bar = useSpring(useTransform(p, [0.12, 0.9], [0, 1]), { stiffness: 140, damping: 30 });
   const pourO = useTransform(p, [0.12, 0.16, 0.9, 0.95], [0, 1, 1, 0]);
-  useEffect(() => { scene.current = createHeroScene(canvas.current); return () => scene.current.dispose(); }, []);
+  useEffect(() => {
+    scene.current = createHeroScene(canvas.current);
+    let r2; const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => window.__boot?.done()); });
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); scene.current.dispose(); };
+  }, []);
   useMotionValueEvent(p, 'change', (v) => scene.current && scene.current.setScroll(v));
   const lines = en ? ['Every litre,', 'from village to sangh,'] : ['गाव ते संघ,', 'प्रत्येक लिटरचा'];
   const hl = en ? 'accounted for.' : 'अचूक हिशोब.';
@@ -103,7 +107,7 @@ function Hero({ en, onOpenApp }) {
         <div className="lp-hero-bg"><i /><i /><i /><div className="lp-noise" /></div>
         <motion.canvas ref={canvas} className="lp-hero-canvas" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.4, delay: 0.1 }} aria-label={T(en, 'बाटलीतून ग्लासात ओतले जाणारे दूध', 'Milk pouring from a bottle into a glass')} />
         <div className="lp-hero-in">
-          <motion.div className="lp-hero-text" style={{ x: textX, opacity: textO }}>
+          {revealed && <motion.div className="lp-hero-text" style={{ x: textX, opacity: textO }}>
             <motion.span className="lp-pill" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15, duration: 0.8, ease: EASE }}><span className="lp-ping" />{T(en, 'दूध संघ व गावच्या डेअरीसाठी', 'For milk unions and village dairies')}</motion.span>
             <h1><MaskLines lines={lines} delay={0.2} /><span className="lp-mask"><span className="lp-mask-line"><motion.span className="hl" initial={{ y: '110%' }} animate={{ y: '0%' }} transition={{ duration: 1.1, delay: 0.42, ease: EASE }}>{hl}</motion.span></span></span></h1>
             <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 0.9, ease: EASE }}>
@@ -119,7 +123,7 @@ function Hero({ en, onOpenApp }) {
                 <motion.li key={l} variants={{ h: { opacity: 0, y: 10 }, s: { opacity: 1, y: 0, transition: { duration: 0.7, ease: EASE } } }}><I size={16} />{l}</motion.li>
               ))}
             </motion.ul>
-          </motion.div>
+          </motion.div>}
         </div>
         <motion.div className="lp-pour" style={{ opacity: pourO }}>
           {caps.map(([a, b, I, k, v, s], i) => <PourCap key={i} p={p} a={a} b={b} I={I} k={k} v={v} s={s} n={i} />)}
@@ -337,6 +341,8 @@ function Closing({ en, onOpenApp }) {
 export default function Landing({ lang, setLang, theme, toggleTheme, onOpenApp }) {
   const en = lang === 'en';
   useSmoothScroll();
+  const [revealed, setRevealed] = useState(() => !document.getElementById('boot'));
+  useEffect(() => { if (revealed) return undefined; const f = () => setRevealed(true); window.addEventListener('ds:boot-out', f); const t = setTimeout(f, 10000); return () => { window.removeEventListener('ds:boot-out', f); clearTimeout(t); }; }, [revealed]);
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 140, damping: 30 });
   useEffect(() => { document.title = 'DudhSetu – दूधसेतू | Dudh Sangh Software'; }, []);
@@ -344,8 +350,8 @@ export default function Landing({ lang, setLang, theme, toggleTheme, onOpenApp }
     <div className="lp">
       <CursorGlow />
       <motion.div className="lp-topbar" style={{ scaleX: bar }} />
-      <Nav en={en} setLang={setLang} theme={theme} toggleTheme={toggleTheme} onOpenApp={onOpenApp} />
-      <Hero en={en} onOpenApp={onOpenApp} />
+      {revealed && <Nav en={en} setLang={setLang} theme={theme} toggleTheme={toggleTheme} onOpenApp={onOpenApp} />}
+      <Hero en={en} onOpenApp={onOpenApp} revealed={revealed} />
       <Marquee en={en} />
       <Story en={en} />
       <Modes en={en} Eyebrow={Eyebrow} MaskLines={MaskLines} onOpenApp={onOpenApp} />
